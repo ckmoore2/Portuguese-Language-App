@@ -2,9 +2,11 @@ import { createUIMessageStreamResponse, streamText, toUIMessageStream, type Mode
 import { z } from "zod";
 import { apiError, guard } from "@/lib/api/guard";
 import { isAiConfigured, tutorModel } from "@/lib/ai/provider";
-import { TUTOR_MODES, tutorPrompt } from "@/lib/ai/prompts/tutor";
+import { TUTOR_MODES, tutorPrompt, type TutorExtras } from "@/lib/ai/prompts/tutor";
 import { getDb } from "@/lib/db/client";
-import { getLearner } from "@/lib/db/repo";
+import { hiddenWord } from "@/lib/compete/questions";
+import { DAILY_GOAL } from "@/lib/compete/rules";
+import { dailySummary, dueCards, getLearner } from "@/lib/db/repo";
 import { missionTypeSchema } from "@/lib/domain";
 import { findBrazilianForms, portugueseSpans } from "@/lib/language/ptpt";
 import { buildBriefing } from "@/lib/memory/retriever";
@@ -15,6 +17,8 @@ const HISTORY = 20;
 const bodySchema = z.object({
   mode: z.enum(TUTOR_MODES),
   mission: missionTypeSchema,
+  /** Picks the hidden word in 20 Questions, so it stays the same through one game. */
+  round: z.number().int().min(0).max(1_000_000).default(0),
   messages: z
     .array(
       z.object({
@@ -47,9 +51,16 @@ export async function POST(request: Request) {
   if (!learner) return apiError("no_profile", 409, "Finish setup first.");
   const briefing = await buildBriefing(db, learner, String(last.content));
 
+  const extras: TutorExtras = {};
+  if (body.data.mode === "assistant") {
+    const [{ points, streak }, due] = await Promise.all([dailySummary(db, access.userId), dueCards(db, access.userId, 50)]);
+    extras.today = { points, streak, goal: DAILY_GOAL, wordsDue: due.length };
+  }
+  if (body.data.mode === "questions") extras.secret = hiddenWord(body.data.round).item;
+
   const result = streamText({
     model: tutorModel(),
-    instructions: tutorPrompt(briefing, body.data.mode, body.data.mission),
+    instructions: tutorPrompt(briefing, body.data.mode, body.data.mission, extras),
     messages,
     maxOutputTokens: 1500,
     abortSignal: request.signal,

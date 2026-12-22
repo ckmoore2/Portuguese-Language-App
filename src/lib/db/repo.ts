@@ -1,13 +1,31 @@
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import { randomInt } from "node:crypto";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, max, or, sql } from "drizzle-orm";
+import { play as applyMove, playMs, startPlay, type Move, type PlayState } from "@/lib/compete/engine";
+import {
+  addDays, BADGE_COINS, DAILY_CAP, DAILY_GOAL, dayIn, leaguePoints, longestStreak, nextTier, placeOf, playPoints, podStreak,
+  POINTS, ratingChanges, splitPot, streak, weekOf, type Entrant,
+} from "@/lib/compete/rules";
+import type { GameId, MatchSettings } from "@/lib/compete/types";
+import { BADGES, type BadgeStats } from "@/lib/content/badges";
 import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
 import type { CompletedRound } from "@/lib/game/types";
 import { NEW_CARD, schedule, type Recall } from "@/lib/session/srs";
+import { judgeProgress, KEPT_INTERVAL_DAYS, SKILLS } from "@/lib/standards";
 import type { Db } from "./client";
-import { gameProgress, learningEvents, pedagogyProfile, reviewCards, userContext, users } from "./schema";
+import {
+  activityDays, badges, gameProgress, leagueWeeks, learningEvents, matches, matchPlayers, pedagogyProfile, players, pledges, podMembers, pods,
+  reviewCards, storyLines, userContext, users,
+} from "./schema";
+
+/** The database or an open transaction. */
+type Conn = Pick<Db, "select" | "selectDistinctOn" | "insert" | "update" | "delete" | "execute" | "transaction">;
 
 /**
  * Every query lives here and every function takes userId, because the server connection
  * bypasses row level security. Leaving out a userId filter would leak data between learners.
+ *
+ * Competing is the one place learners see each other. Those functions return public names and scores,
+ * never another learner's id, and only for people who joined.
  */
 
 const FRICTION: EventType[] = ["grammar_error", "pronunciation_miss", "recognition_miss", "lookup", "audio_replay"];
@@ -180,7 +198,7 @@ export async function keptItemIds(db: Db, userId: string, days: number): Promise
   return rows.map((row) => row.itemId);
 }
 
-export async function gradeCards(db: Db, userId: string, outcomes: ReadonlyMap<string, Recall>, now = new Date()) {
+export async function gradeCards(db: Conn, userId: string, outcomes: ReadonlyMap<string, Recall>, now = new Date()) {
   if (outcomes.size === 0) return;
   const ids = [...outcomes.keys()];
   const existing = await db
@@ -218,7 +236,7 @@ export async function updateProfile(db: Db, userId: string, change: { displayNam
 
 /** Everything stored about one learner, for their own copy. Embeddings are left out: they are only an index of the notes. */
 export async function exportLearner(db: Db, userId: string) {
-  const [profile, teaching, notes, events, missions, reviews] = await Promise.all([
+  const [profile, teaching, notes, events, missions, reviews, days, earned, player, games, league, pod, story, coinGoals] = await Promise.all([
     db.select().from(users).where(eq(users.id, userId)),
     db.select().from(pedagogyProfile).where(eq(pedagogyProfile.userId, userId)),
     db
@@ -228,11 +246,652 @@ export async function exportLearner(db: Db, userId: string) {
     db.select().from(learningEvents).where(eq(learningEvents.userId, userId)),
     db.select().from(gameProgress).where(eq(gameProgress.userId, userId)),
     db.select().from(reviewCards).where(eq(reviewCards.userId, userId)),
+    db.select().from(activityDays).where(eq(activityDays.userId, userId)),
+    db.select().from(badges).where(eq(badges.userId, userId)),
+    db.select().from(players).where(eq(players.userId, userId)),
+    // The saved game state is left out: it holds the answers to matches other people may still be playing.
+    db
+      .select({
+        game: matches.game, settings: matches.settings, size: matches.size, ranked: matches.ranked, joinedAt: matchPlayers.joinedAt,
+        finishedAt: matchPlayers.finishedAt, score: matchPlayers.score, ms: matchPlayers.ms, place: matchPlayers.place, ratingChange: matchPlayers.ratingChange,
+      })
+      .from(matchPlayers)
+      .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+      .where(eq(matchPlayers.userId, userId)),
+    db.select().from(leagueWeeks).where(eq(leagueWeeks.userId, userId)),
+    db.select().from(podMembers).where(eq(podMembers.userId, userId)),
+    db.select().from(storyLines).where(eq(storyLines.userId, userId)),
+    db.select().from(pledges).where(eq(pledges.userId, userId)),
   ]);
-  return { profile: profile[0] ?? null, teaching: teaching[0] ?? null, notes, events, missions, reviews };
+  return {
+    profile: profile[0] ?? null, teaching: teaching[0] ?? null, notes, events, missions, reviews,
+    activity: days, badges: earned, player: player[0] ?? null, games, league, pod: pod[0] ?? null, story, coinGoals,
+  };
 }
 
 /** Cascades to every table that holds learner data. */
 export async function deleteLearner(db: Db, userId: string) {
-  await db.delete(users).where(eq(users.id, userId));
+  await db.transaction(async (tx) => {
+    await leavePod(tx, userId); // so an empty pod doesn't stay behind
+    await tx.delete(users).where(eq(users.id, userId));
+  });
+}
+
+// ---------- Daily activity, badges and coins ----------
+
+async function todayFor(db: Conn, userId: string, now: Date): Promise<string> {
+  const [row] = await db.select({ zone: users.timeZone }).from(users).where(eq(users.id, userId));
+  return dayIn(row?.zone ?? "UTC", now);
+}
+
+export interface EffortInput {
+  speaking?: number;
+  reading?: number;
+  cards?: number;
+  /** Points from a finished game, already worked out. */
+  play?: number;
+}
+
+const GOAL_COINS = 5;
+
+/** Adds to today's effort. Reaching the daily goal pays coins once, on the change that crosses it. */
+export async function addEffort(db: Conn, userId: string, effort: EffortInput, now = new Date()) {
+  const { speaking = 0, reading = 0, cards = 0, play = 0 } = effort;
+  const earned = speaking * POINTS.speaking + reading * POINTS.reading + cards * POINTS.card + play;
+  if (earned <= 0) return;
+  await db.transaction(async (tx) => {
+    const day = await todayFor(tx, userId, now);
+    const today = and(eq(activityDays.userId, userId), eq(activityDays.day, day));
+    await tx.insert(activityDays).values({ userId, day }).onConflictDoNothing();
+    // Locked, so two results saved at once can't both collect the coins.
+    const [before] = await tx.select().from(activityDays).where(today).for("update");
+    const points = Math.min(DAILY_CAP, before.points + earned);
+    await tx
+      .update(activityDays)
+      .set({ speaking: before.speaking + speaking, reading: before.reading + reading, cards: before.cards + cards, points })
+      .where(today);
+    if (before.points < DAILY_GOAL && points >= DAILY_GOAL) {
+      await tx.update(users).set({ coins: sql`${users.coins} + ${GOAL_COINS}::int` }).where(eq(users.id, userId));
+    }
+  });
+}
+
+export async function recordVisit(db: Conn, userId: string, timeZone: string, now = new Date()) {
+  await db.update(users).set({ timeZone }).where(eq(users.id, userId));
+  await db
+    .insert(activityDays)
+    .values({ userId, day: dayIn(timeZone, now), visited: true })
+    .onConflictDoUpdate({ target: [activityDays.userId, activityDays.day], set: { visited: true } });
+}
+
+const CHECK_IN_ROUNDS = 2;
+/** Counts as two spoken rounds, once a day. */
+export async function recordVoiceCheckIn(db: Conn, userId: string, now = new Date()) {
+  await db.transaction(async (tx) => {
+    const day = await todayFor(tx, userId, now);
+    await tx.insert(activityDays).values({ userId, day }).onConflictDoNothing();
+    const first = await tx
+      .update(activityDays)
+      .set({ spokeUp: true })
+      .where(and(eq(activityDays.userId, userId), eq(activityDays.day, day), eq(activityDays.spokeUp, false)))
+      .returning({ day: activityDays.day });
+    if (first.length) await addEffort(tx, userId, { speaking: CHECK_IN_ROUNDS }, now);
+  });
+}
+
+export async function dailySummary(db: Conn, userId: string, now = new Date()) {
+  const [today, days, [me]] = await Promise.all([
+    todayFor(db, userId, now),
+    db.select().from(activityDays).where(eq(activityDays.userId, userId)),
+    db.select({ coins: users.coins }).from(users).where(eq(users.id, userId)),
+  ]);
+  const goalDays = new Set(days.filter((row) => row.points >= DAILY_GOAL).map((row) => row.day));
+  const row = days.find((entry) => entry.day === today);
+  return { today, points: row?.points ?? 0, spokeUp: row?.spokeUp ?? false, streak: streak(goalDays, today), coins: me?.coins ?? 0 };
+}
+
+async function badgeStats(db: Db, userId: string): Promise<BadgeStats> {
+  const [days, games, plays, kept, goals] = await Promise.all([
+    db.select().from(activityDays).where(eq(activityDays.userId, userId)),
+    db
+      .select({ game: matches.game, size: matches.size, place: matchPlayers.place, settledAt: matches.settledAt })
+      .from(matchPlayers)
+      .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+      .where(and(eq(matchPlayers.userId, userId), isNotNull(matchPlayers.finishedAt))),
+    recentPlays(db, userId),
+    keptItemIds(db, userId, KEPT_INTERVAL_DAYS),
+    db.select({ kept: pledges.kept }).from(pledges).where(and(eq(pledges.userId, userId), eq(pledges.kept, true))),
+  ]);
+  const visits = new Set(days.filter((row) => row.visited).map((row) => row.day));
+  const { skills } = judgeProgress(plays, { kept: kept.length, total: 1 });
+  return {
+    loginDays: visits.size,
+    loginStreak: longestStreak(visits),
+    goalStreak: longestStreak(new Set(days.filter((row) => row.points >= DAILY_GOAL).map((row) => row.day))),
+    finished: games.length,
+    gamesTried: new Set(games.map((row) => row.game)).size,
+    wins: games.filter((row) => row.size > 1 && row.place === 1).length,
+    wordsKept: kept.length,
+    skillsMet: SKILLS.filter((skill) => skills[skill].level === "secure" || skills[skill].level === "strong").length,
+    checkIns: days.filter((row) => row.spokeUp).length,
+    pledgesKept: goals.length,
+  };
+}
+
+/** Gives any badge the learner has reached and doesn't have. Returns the new ones. */
+export async function awardBadges(db: Db, userId: string): Promise<string[]> {
+  const stats = await badgeStats(db, userId);
+  const reached = BADGES.filter((badge) => stats[badge.stat] >= badge.need);
+  if (reached.length === 0) return [];
+  return db.transaction(async (tx) => {
+    const fresh = await tx
+      .insert(badges)
+      .values(reached.map((badge) => ({ userId, badgeId: badge.id })))
+      .onConflictDoNothing()
+      .returning({ id: badges.badgeId });
+    if (fresh.length) await tx.update(users).set({ coins: sql`${users.coins} + ${fresh.length * BADGE_COINS}::int` }).where(eq(users.id, userId));
+    return fresh.map((row) => row.id);
+  });
+}
+
+export async function badgeProgress(db: Db, userId: string) {
+  const [stats, earned] = await Promise.all([badgeStats(db, userId), db.select().from(badges).where(eq(badges.userId, userId))]);
+  const when = new Map(earned.map((row) => [row.badgeId, row.earnedAt]));
+  return BADGES.map((badge) => ({ ...badge, at: Math.min(stats[badge.stat], badge.need), earnedAt: when.get(badge.id) ?? null }));
+}
+
+// ---------- Players and matches ----------
+
+export async function getPlayer(db: Conn, userId: string) {
+  const [row] = await db.select().from(players).where(eq(players.userId, userId));
+  return row ?? null;
+}
+
+/** False when someone already has that name. */
+export async function joinPlay(db: Conn, userId: string, name: string, listed: boolean, now = new Date()): Promise<boolean> {
+  const added = await db
+    .insert(players)
+    .values({ userId, name, listed, tierWeek: weekOf(dayIn("UTC", now)) })
+    .onConflictDoNothing()
+    .returning({ name: players.name });
+  return added.length > 0;
+}
+
+export async function setListed(db: Conn, userId: string, listed: boolean) {
+  await db.update(players).set({ listed }).where(eq(players.userId, userId));
+}
+
+/** Takes the learner off every board and out of every match and pod. Badges and practice stay. */
+export async function leavePlay(db: Db, userId: string) {
+  await db.transaction(async (tx) => {
+    await leavePod(tx, userId);
+    await tx.delete(players).where(eq(players.userId, userId));
+  });
+}
+
+const MATCH_HOURS = 24;
+/** Players start out matched within this many rating points. The longer a match waits, the wider it looks. */
+const RATING_GAP = 150;
+const WIDEN_PER_HOUR = 50;
+/** No I, O, 0 or 1, which are easy to mix up when read aloud. */
+const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newCode = () => Array.from({ length: 8 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("");
+
+export interface MatchRequest {
+  game: GameId;
+  settings: MatchSettings;
+  size: number;
+  ranked: boolean;
+  /** A match for friends: nobody is matched in, they need the code. */
+  withFriends: boolean;
+}
+
+/** Joins the open match closest to the learner's rating, if one is close enough, or starts one. Returns its id. */
+export async function findMatch(db: Db, userId: string, request: MatchRequest, now = new Date()): Promise<string> {
+  const { game, settings, size, withFriends } = request;
+  const ranked = request.ranked && size > 1 && !withFriends;
+  const settingsKey = [game, settings.difficulty, settings.direction, size, ranked ? "ranked" : "casual"].join(":");
+  return db.transaction(async (tx) => {
+    // One matchmaker at a time, so two people pressing at once meet instead of both waiting.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('matchmaking'))`);
+    // Coming back to an unfinished match, not swapping it for easier questions.
+    const [mine] = await tx
+      .select({ id: matches.id })
+      .from(matches)
+      .innerJoin(matchPlayers, eq(matchPlayers.matchId, matches.id))
+      .where(and(
+        eq(matchPlayers.userId, userId), isNull(matchPlayers.finishedAt), eq(matches.settingsKey, settingsKey), isNull(matches.settledAt), gt(matches.closesAt, now),
+        withFriends ? isNotNull(matches.code) : isNull(matches.code),
+      ))
+      .limit(1);
+    if (mine) return mine.id;
+
+    if (size > 1 && !withFriends) {
+      const [me] = await tx.select({ rating: players.rating }).from(players).where(eq(players.userId, userId));
+      const gap = sql`abs(avg(${players.rating}) - ${me?.rating ?? 1000}::int)`;
+      const hoursOpen = sql`extract(epoch from ${now.toISOString()}::timestamptz - ${matches.createdAt}) / 3600`;
+      const [open] = await tx
+        .select({ id: matches.id })
+        .from(matches)
+        .innerJoin(matchPlayers, eq(matchPlayers.matchId, matches.id))
+        .innerJoin(players, eq(players.userId, matchPlayers.userId))
+        .where(and(
+          eq(matches.settingsKey, settingsKey), isNull(matches.code), isNull(matches.settledAt),
+          gt(matches.closesAt, new Date(now.getTime() + 10 * 60_000)), // enough time left to play it
+        ))
+        .groupBy(matches.id)
+        .having(sql`count(*) < ${size}::int and bool_and(${matchPlayers.userId} <> ${userId}::uuid) and ${gap} <= ${RATING_GAP}::int + ${WIDEN_PER_HOUR}::int * ${hoursOpen}`)
+        .orderBy(asc(gap), asc(matches.createdAt))
+        .limit(1);
+      if (open) {
+        await tx.insert(matchPlayers).values({ matchId: open.id, userId });
+        return open.id;
+      }
+    }
+    const [created] = await tx
+      .insert(matches)
+      .values({
+        game, settings, settingsKey, size, ranked, seed: randomInt(2 ** 31 - 1), code: withFriends ? newCode() : null,
+        createdAt: now, closesAt: new Date(now.getTime() + MATCH_HOURS * 3_600_000),
+      })
+      .returning({ id: matches.id });
+    await tx.insert(matchPlayers).values({ matchId: created.id, userId });
+    return created.id;
+  });
+}
+
+/** Null when the code is wrong, the match is full or it's over. */
+export async function joinMatchByCode(db: Db, userId: string, code: string, now = new Date()): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    const [match] = await tx.select().from(matches).where(and(eq(matches.code, code), isNull(matches.settledAt), gt(matches.closesAt, now))).for("update");
+    if (!match) return null;
+    const inside = await tx.select({ userId: matchPlayers.userId }).from(matchPlayers).where(eq(matchPlayers.matchId, match.id));
+    if (inside.some((row) => row.userId === userId)) return match.id;
+    if (inside.length >= match.size) return null;
+    await tx.insert(matchPlayers).values({ matchId: match.id, userId });
+    return match.id;
+  });
+}
+
+/** Null unless the learner is in the match. */
+export async function getMatch(db: Conn, userId: string, matchId: string) {
+  const rows = await db
+    .select({ match: matches, entry: matchPlayers, name: players.name })
+    .from(matchPlayers)
+    .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+    .innerJoin(players, eq(players.userId, matchPlayers.userId))
+    .where(eq(matchPlayers.matchId, matchId))
+    .orderBy(asc(matchPlayers.joinedAt));
+  const mine = rows.find((row) => row.entry.userId === userId);
+  if (!mine) return null;
+  return {
+    match: mine.match,
+    state: mine.entry.state,
+    entrants: rows.map(({ entry, name }) => ({
+      name, isMe: entry.userId === userId, score: entry.score, ms: entry.ms, started: entry.state !== null, finished: entry.finishedAt !== null,
+      place: entry.place, ratingChange: entry.ratingChange, phrase: entry.phrase,
+    })),
+  };
+}
+export type MatchDetail = NonNullable<Awaited<ReturnType<typeof getMatch>>>;
+
+export async function sayPhrase(db: Conn, userId: string, matchId: string, phrase: string) {
+  await db.update(matchPlayers).set({ phrase }).where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, userId)));
+}
+
+export async function myMatches(db: Conn, userId: string, limit = 12) {
+  return db
+    .select({
+      id: matches.id, game: matches.game, size: matches.size, ranked: matches.ranked, settledAt: matches.settledAt, closesAt: matches.closesAt,
+      finishedAt: matchPlayers.finishedAt, score: matchPlayers.score, place: matchPlayers.place, ratingChange: matchPlayers.ratingChange,
+      joined: sql<number>`(select count(*)::int from ${matchPlayers} as others where others.match_id = ${matches.id})`,
+    })
+    .from(matchPlayers)
+    .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+    .where(eq(matchPlayers.userId, userId))
+    .orderBy(desc(matchPlayers.joinedAt))
+    .limit(limit);
+}
+
+/**
+ * Starts the learner's game, or applies one move to it. The row is locked, so two quick taps can't
+ * both count. Returns null when there is nothing to play.
+ */
+export async function moveInMatch(db: Db, userId: string, matchId: string, move: Move | "start", now = new Date()): Promise<PlayState | null> {
+  const result = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ entry: matchPlayers, match: matches })
+      .from(matchPlayers)
+      .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+      .where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, userId)))
+      .for("update", { of: matchPlayers });
+    if (!row) return null;
+    const { entry, match } = row;
+    if (entry.finishedAt || match.settledAt || match.closesAt <= now) return entry.state;
+    const before = entry.state;
+    if (!before && move !== "start") return null;
+    const after = !before ? startPlay(match.game, match.seed, match.settings, now.getTime()) : move === "start" ? before : applyMove(before, move, now.getTime());
+    if (after === before) return after;
+    const done = after.finishedAt !== null;
+    const ms = done ? Math.round(playMs(after)) : 0;
+    await tx
+      .update(matchPlayers)
+      .set({ state: after, score: after.score, ms, finishedAt: done ? now : null })
+      .where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, userId)));
+    if (done) {
+      // One miss outweighs any hit, as in missions.
+      const recalled = new Map<string, Recall>();
+      for (const { itemId, recall } of after.recalls) if (recalled.get(itemId) !== false) recalled.set(itemId, recall);
+      await gradeCards(tx, userId, recalled, now);
+      await addEffort(tx, userId, after.game === "shadow" ? { speaking: after.right } : { play: playPoints(ms, after.right) }, now);
+    }
+    return after;
+  });
+  if (result?.finishedAt) await settleMatches(db, now);
+  return result;
+}
+
+/** Closes matches that are complete or out of time. There is no timer: pages and finished games call this. */
+export async function settleMatches(db: Db, now = new Date()) {
+  const complete = sql`(select count(*) from ${matchPlayers} as p where p.match_id = ${matches.id} and p.finished_at is not null) = ${matches.size}`;
+  const due = await db.select({ id: matches.id }).from(matches).where(and(isNull(matches.settledAt), or(lte(matches.closesAt, now), complete))).limit(50);
+  for (const { id } of due) await db.transaction((tx) => settleMatch(tx, id, now));
+}
+
+async function settleMatch(tx: Conn, matchId: string, now: Date) {
+  // Claiming the row first means two requests can't both pay out.
+  const [match] = await tx.update(matches).set({ settledAt: now }).where(and(eq(matches.id, matchId), isNull(matches.settledAt))).returning();
+  if (!match) return;
+  const rows = await tx
+    .select({ userId: matchPlayers.userId, rating: players.rating, score: matchPlayers.score, ms: matchPlayers.ms, finishedAt: matchPlayers.finishedAt })
+    .from(matchPlayers)
+    .innerJoin(players, eq(players.userId, matchPlayers.userId))
+    .where(eq(matchPlayers.matchId, matchId));
+  const entrants: Entrant[] = rows.map(({ finishedAt, ...row }) => ({ ...row, finished: finishedAt !== null }));
+  // Nobody to beat means no win, and a match nobody finished has no result.
+  if (entrants.length < 2 || entrants.every((entrant) => !entrant.finished)) return;
+  const changes = match.ranked ? ratingChanges(entrants) : new Map<string, number>();
+  const week = weekOf(dayIn("UTC", now));
+  for (const me of entrants) {
+    const place = placeOf(me, entrants);
+    const ratingChange = changes.get(me.userId) ?? null;
+    await tx.update(matchPlayers).set({ place, ratingChange }).where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, me.userId)));
+    if (!match.ranked) continue;
+    const tier = await rollTier(tx, me.userId, week);
+    await tx.update(players).set({ rating: sql`greatest(100, ${players.rating} + ${ratingChange ?? 0}::int)` }).where(eq(players.userId, me.userId));
+    const points = leaguePoints(place, entrants.length, me.finished);
+    await tx
+      .insert(leagueWeeks)
+      .values({ userId: me.userId, week, tier, points })
+      .onConflictDoUpdate({ target: [leagueWeeks.userId, leagueWeeks.week], set: { points: sql`${leagueWeeks.points} + ${points}::int` } });
+  }
+}
+
+/** Moves a player up or down once a new week has started. Last week's points can no longer change by then. */
+export async function rollTier(db: Conn, userId: string, week: string): Promise<number> {
+  const [me] = await db.select({ tier: players.tier, tierWeek: players.tierWeek }).from(players).where(eq(players.userId, userId));
+  if (!me) return 0;
+  if (me.tierWeek >= week) return me.tier;
+  const standings = await db
+    .select({ userId: leagueWeeks.userId, points: leagueWeeks.points })
+    .from(leagueWeeks)
+    .where(and(eq(leagueWeeks.week, me.tierWeek), eq(leagueWeeks.tier, me.tier)));
+  const mine = standings.find((row) => row.userId === userId);
+  const place = mine ? 1 + standings.filter((row) => row.points > mine.points).length : 0;
+  const tier = mine ? nextTier(me.tier, place, standings.length, mine.points) : me.tier;
+  await db.update(players).set({ tier, tierWeek: week }).where(and(eq(players.userId, userId), eq(players.tierWeek, me.tierWeek)));
+  return tier;
+}
+
+// ---------- Leaderboards ----------
+
+export interface BoardRow {
+  name: string;
+  value: number;
+  /** Milliseconds, where time breaks ties. */
+  ms?: number;
+  isMe: boolean;
+}
+const BOARD_SIZE = 50;
+const isMe = (userId: string) => sql<boolean>`${players.userId} = ${userId}::uuid`;
+/** People who chose not to be listed still see their own row. */
+const canSee = (userId: string) => or(players.listed, eq(players.userId, userId));
+
+/** Effort this week across every kind of practice. With `podId`, only that pod. */
+export async function effortBoard(db: Conn, userId: string, week: string, podId?: string): Promise<BoardRow[]> {
+  const value = sql<number>`sum(${activityDays.points})::int`;
+  return db
+    .select({ name: players.name, value, isMe: isMe(userId) })
+    .from(activityDays)
+    .innerJoin(players, eq(players.userId, activityDays.userId))
+    .where(and(
+      gte(activityDays.day, week), lt(activityDays.day, addDays(week, 7)), gt(activityDays.points, 0),
+      podId ? inArray(players.userId, db.select({ id: podMembers.userId }).from(podMembers).where(eq(podMembers.podId, podId))) : canSee(userId),
+    ))
+    .groupBy(players.userId, players.name)
+    .orderBy(desc(value), asc(players.name))
+    .limit(BOARD_SIZE);
+}
+
+/** Only people who have finished a ranked match, so the board isn't a list of 1000s. */
+export async function ratingBoard(db: Conn, userId: string): Promise<BoardRow[]> {
+  return db
+    .select({ name: players.name, value: players.rating, isMe: isMe(userId) })
+    .from(players)
+    .where(and(canSee(userId), sql`exists (select 1 from ${matchPlayers} where ${matchPlayers.userId} = ${players.userId} and ${matchPlayers.ratingChange} is not null)`))
+    .orderBy(desc(players.rating), asc(players.name))
+    .limit(BOARD_SIZE);
+}
+
+export async function leagueBoard(db: Conn, userId: string, week: string, tier: number): Promise<BoardRow[]> {
+  return db
+    .select({ name: players.name, value: leagueWeeks.points, isMe: isMe(userId) })
+    .from(leagueWeeks)
+    .innerJoin(players, eq(players.userId, leagueWeeks.userId))
+    .where(and(eq(leagueWeeks.week, week), eq(leagueWeeks.tier, tier), canSee(userId)))
+    .orderBy(desc(leagueWeeks.points), asc(players.name))
+    .limit(BOARD_SIZE);
+}
+
+/** Each player's best result in one game this week, practice included. */
+export async function gameBoard(db: Conn, userId: string, game: GameId, difficulty: MatchSettings["difficulty"] | null, since: Date): Promise<BoardRow[]> {
+  const best = db
+    .selectDistinctOn([matchPlayers.userId], { userId: matchPlayers.userId, score: matchPlayers.score, ms: matchPlayers.ms })
+    .from(matchPlayers)
+    .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+    .where(and(
+      eq(matches.game, game), gte(matchPlayers.finishedAt, since), gt(matchPlayers.score, 0),
+      difficulty ? sql`${matches.settings}->>'difficulty' = ${difficulty}` : undefined,
+    ))
+    .orderBy(matchPlayers.userId, desc(matchPlayers.score), asc(matchPlayers.ms))
+    .as("best");
+  return db
+    .select({ name: players.name, value: best.score, ms: best.ms, isMe: isMe(userId) })
+    .from(best)
+    .innerJoin(players, eq(players.userId, best.userId))
+    .where(canSee(userId))
+    .orderBy(desc(best.score), asc(best.ms))
+    .limit(BOARD_SIZE);
+}
+
+// ---------- Study pods ----------
+
+export const POD_LIMIT = 10;
+
+async function deletePodIfEmpty(tx: Conn, podId: string) {
+  const [left] = await tx.select({ n: count() }).from(podMembers).where(eq(podMembers.podId, podId));
+  if (left.n === 0) await tx.delete(pods).where(eq(pods.id, podId));
+}
+
+/** False when the learner is already in a pod. */
+export async function createPod(db: Db, userId: string, needsVoice: boolean, now = new Date()): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [already] = await tx.select({ id: podMembers.podId }).from(podMembers).where(eq(podMembers.userId, userId));
+    if (already) return false;
+    const [pod] = await tx.insert(pods).values({ code: newCode(), needsVoice }).returning({ id: pods.id });
+    await tx.insert(podMembers).values({ podId: pod.id, userId, joinedDay: await todayFor(tx, userId, now) });
+    return true;
+  });
+}
+
+export async function joinPod(db: Db, userId: string, code: string, now = new Date()): Promise<"joined" | "no_pod" | "full" | "in_a_pod"> {
+  return db.transaction(async (tx) => {
+    const [pod] = await tx.select({ id: pods.id }).from(pods).where(eq(pods.code, code)).for("update");
+    if (!pod) return "no_pod";
+    const members = await tx.select({ userId: podMembers.userId }).from(podMembers).where(eq(podMembers.podId, pod.id));
+    if (members.some((member) => member.userId === userId)) return "joined";
+    if (members.length >= POD_LIMIT) return "full";
+    const added = await tx
+      .insert(podMembers)
+      .values({ podId: pod.id, userId, joinedDay: await todayFor(tx, userId, now) })
+      .onConflictDoNothing()
+      .returning({ podId: podMembers.podId });
+    return added.length ? "joined" : "in_a_pod";
+  });
+}
+
+export async function leavePod(db: Conn, userId: string) {
+  await db.transaction(async (tx) => {
+    const [left] = await tx.delete(podMembers).where(eq(podMembers.userId, userId)).returning({ podId: podMembers.podId });
+    if (!left) return;
+    await tx.delete(storyLines).where(and(eq(storyLines.podId, left.podId), eq(storyLines.userId, userId)));
+    await deletePodIfEmpty(tx, left.podId);
+  });
+}
+
+export async function getPod(db: Conn, userId: string, now = new Date()) {
+  const [pod] = await db
+    .select({ id: pods.id, code: pods.code, needsVoice: pods.needsVoice })
+    .from(pods)
+    .innerJoin(podMembers, eq(podMembers.podId, pods.id))
+    .where(eq(podMembers.userId, userId));
+  if (!pod) return null;
+  const members = await db
+    .select({ userId: podMembers.userId, name: players.name, joinedDay: podMembers.joinedDay, zone: users.timeZone })
+    .from(podMembers)
+    .innerJoin(players, eq(players.userId, podMembers.userId))
+    .innerJoin(users, eq(users.id, podMembers.userId))
+    .where(eq(podMembers.podId, pod.id))
+    .orderBy(asc(podMembers.joinedDay), asc(players.name));
+  const days = await db.select().from(activityDays).where(inArray(activityDays.userId, members.map((member) => member.userId)));
+  const met = (row: (typeof days)[number]) => row.points >= DAILY_GOAL && (!pod.needsVoice || row.spokeUp);
+  const daysOf = (id: string) => days.filter((row) => row.userId === id);
+  return {
+    ...pod,
+    streak: podStreak(
+      members.map((member) => ({ joinedDay: member.joinedDay, goalDays: new Set(daysOf(member.userId).filter(met).map((row) => row.day)) })),
+      await todayFor(db, userId, now),
+    ),
+    members: members.map((member) => {
+      const today = daysOf(member.userId).find((row) => row.day === dayIn(member.zone, now));
+      return { name: member.name, isMe: member.userId === userId, points: today?.points ?? 0, spokeUp: today?.spokeUp ?? false, done: today ? met(today) : false };
+    }),
+  };
+}
+export type Pod = NonNullable<Awaited<ReturnType<typeof getPod>>>;
+
+export const STORY_LIVES = 3;
+export const STORY_LENGTH = 12;
+
+/** The relay story the pod is on. Finished or lost stories make way for the next one. */
+export async function getStory(db: Conn, userId: string, podId: string) {
+  const [latest] = await db.select({ story: max(storyLines.story) }).from(storyLines).where(eq(storyLines.podId, podId));
+  const story = latest?.story ?? 1;
+  const rows = await db
+    .select({ id: storyLines.id, userId: storyLines.userId, name: players.name, text: storyLines.text })
+    .from(storyLines)
+    .innerJoin(players, eq(players.userId, storyLines.userId))
+    .where(and(eq(storyLines.podId, podId), eq(storyLines.story, story)))
+    .orderBy(asc(storyLines.createdAt));
+  const lines = rows.filter((row) => row.text !== null);
+  const lives = Math.max(0, STORY_LIVES - (rows.length - lines.length));
+  return {
+    story, lives,
+    lines: lines.map((row) => ({ id: row.id, name: row.name, isMe: row.userId === userId, text: row.text as string })),
+    over: lives === 0 || lines.length >= STORY_LENGTH,
+    myTurn: lines.at(-1)?.userId !== userId,
+  };
+}
+
+/** Saves an accepted line, or null for a miss that costs the pod a life. False when it was no longer their turn. */
+export async function addStoryLine(db: Db, userId: string, podId: string, story: number, text: string | null): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [pod] = await tx
+      .select({ id: pods.id })
+      .from(pods)
+      .innerJoin(podMembers, and(eq(podMembers.podId, pods.id), eq(podMembers.userId, userId)))
+      .where(eq(pods.id, podId))
+      .for("update", { of: pods });
+    if (!pod) return false;
+    const current = await getStory(tx, userId, podId);
+    const target = current.over ? current.story + 1 : current.story;
+    if (target !== story || (!current.over && !current.myTurn)) return false;
+    await tx.insert(storyLines).values({ podId, userId, story, text });
+    return true;
+  });
+}
+
+// ---------- Coin goals ----------
+
+/** Takes the stake and joins everyone starting the same length on the same day. */
+export async function makePledge(db: Db, userId: string, days: number, stake: number, now = new Date()): Promise<"ok" | "active" | "coins"> {
+  return db.transaction(async (tx) => {
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+    const [active] = await tx.select({ id: pledges.id }).from(pledges).where(and(eq(pledges.userId, userId), isNull(pledges.settledAt)));
+    if (active) return "active";
+    const paid = await tx.update(users).set({ coins: sql`${users.coins} - ${stake}::int` }).where(and(eq(users.id, userId), gte(users.coins, stake))).returning({ id: users.id });
+    if (paid.length === 0) return "coins";
+    await tx.insert(pledges).values({ userId, days, stake, startDay: addDays(await todayFor(tx, userId, now), 1) });
+    return "ok";
+  });
+}
+
+/** Settles pools whose last day is over in every time zone. */
+export async function settlePledges(db: Db, now = new Date()) {
+  const utcDay = dayIn("UTC", now);
+  // Two days' slack: one for the calendar, one for people west of UTC.
+  const ended = sql`${pledges.startDay} + ${pledges.days} + 1 <= ${utcDay}::date`;
+  const pools = await db.selectDistinct({ startDay: pledges.startDay, days: pledges.days }).from(pledges).where(and(isNull(pledges.settledAt), ended));
+  for (const pool of pools) {
+    await db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(pledges)
+        .where(and(eq(pledges.startDay, pool.startDay), eq(pledges.days, pool.days), isNull(pledges.settledAt)))
+        .for("update");
+      if (rows.length === 0) return;
+      const results = [];
+      for (const row of rows) {
+        const [met] = await tx
+          .select({ n: count() })
+          .from(activityDays)
+          .where(and(
+            eq(activityDays.userId, row.userId), gte(activityDays.day, row.startDay), lt(activityDays.day, addDays(row.startDay, row.days)), gte(activityDays.points, DAILY_GOAL),
+          ));
+        results.push({ id: row.id, stake: row.stake, kept: met.n >= row.days });
+      }
+      const pot = splitPot(results);
+      for (const row of rows) {
+        const payout = pot.get(row.id) ?? 0;
+        await tx.update(pledges).set({ kept: results.find((result) => result.id === row.id)?.kept ?? false, payout, settledAt: now }).where(eq(pledges.id, row.id));
+        if (payout) await tx.update(users).set({ coins: sql`${users.coins} + ${payout}::int` }).where(eq(users.id, row.userId));
+      }
+    });
+  }
+}
+
+export async function myPledge(db: Conn, userId: string) {
+  const [row] = await db.select().from(pledges).where(eq(pledges.userId, userId)).orderBy(desc(pledges.createdAt)).limit(1);
+  if (!row) return null;
+  const [[pool], [met]] = await Promise.all([
+    db
+      .select({ people: count(), coins: sql<number>`sum(${pledges.stake})::int` })
+      .from(pledges)
+      .where(and(eq(pledges.startDay, row.startDay), eq(pledges.days, row.days))),
+    db
+      .select({ n: count() })
+      .from(activityDays)
+      .where(and(eq(activityDays.userId, userId), gte(activityDays.day, row.startDay), lt(activityDays.day, addDays(row.startDay, row.days)), gte(activityDays.points, DAILY_GOAL))),
+  ]);
+  return { startDay: row.startDay, days: row.days, stake: row.stake, kept: row.kept, payout: row.payout, settled: row.settledAt !== null, daysMet: met.n, people: pool.people, pot: pool.coins };
 }

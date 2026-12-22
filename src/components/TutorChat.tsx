@@ -44,7 +44,7 @@ function TutorText({ text }: { text: string }) {
 export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
   const [input, setInput] = useState("");
   const [ending, setEnding] = useState<"no" | "saving" | "failed">("no");
-  const [transport] = useState(() => new DefaultChatTransport({ api: "/api/chat", body: { mode, mission } }));
+  const [transport] = useState(() => new DefaultChatTransport({ api: "/api/chat", body: { mode, mission, round: Math.floor(Math.random() * 1_000_000) } }));
   const { messages, sendMessage, status, error, regenerate, stop } = useChat({ transport });
   const bottom = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
@@ -54,6 +54,8 @@ export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
   const intro =
     mode === "journal" ? "Write two or three sentences in Portuguese about your day. Mistakes are the point."
     : mode === "roleplay" ? `${REGION_PROFILES[region].settings[mission]} Say hello and see what happens.`
+    : mode === "assistant" ? "Ask what to practice next, where something is, or what a phrase means."
+    : mode === "questions" ? "I'm thinking of a Portuguese word from your missions. Ask yes-or-no questions in Portuguese to find it. You have 20."
     : "Ask anything about Portuguese or daily life in Portugal, or just start talking.";
 
   function send() {
@@ -65,6 +67,7 @@ export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
 
   async function finish() {
     void stop();
+    if (mode === "assistant" || mode === "questions") return onDone(); // nothing here worth remembering
     const transcript = messages.map((m) => ({ role: m.role === "user" ? "user" : "assistant", text: textOf(m).slice(0, 4000) })).filter((t) => t.text).slice(-60);
     if (transcript.length < 2) return onDone();
     setEnding("saving");
@@ -79,7 +82,7 @@ export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
 
   return (
     <section className="space-y-5">
-      <h2>{mode === "journal" ? "Journal" : mode === "roleplay" ? "Role-play" : "Tutor"}</h2>
+      <h2>{mode === "journal" ? "Journal" : mode === "roleplay" ? "Role-play" : mode === "assistant" ? "App assistant" : mode === "questions" ? "20 Questions" : "Tutor"}</h2>
       <p className="max-w-prose">{intro}</p>
       <p className="max-w-prose border-l-4 border-tile bg-card px-4 py-2">You&apos;re talking with an AI, not a person. It can be wrong. Don&apos;t share health, money or ID details.</p>
       <ol className="space-y-4" aria-live="polite">

@@ -8,7 +8,7 @@ import { GOAL_IDS, GOALS } from "@/lib/content/goals";
 import { findItem, itemsForRegion, MISSIONS } from "@/lib/content/missions";
 import { getDb } from "@/lib/db/client";
 import {
-  addEvents, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, updatePedagogy, updateProfile, type NewEvent,
+  addEffort, addEvents, awardBadges, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, updatePedagogy, updateProfile, type NewEvent,
 } from "@/lib/db/repo";
 import { CEFR_LEVELS, missionTypeSchema, regionSchema, STYLES, TIMELINES } from "@/lib/domain";
 import { accuracy, isSpoken } from "@/lib/game/engine";
@@ -95,6 +95,10 @@ export async function completeMission(input: MissionResultInput): Promise<{ accu
   await saveMission(db, userId, { missionType, region: learner.selectedRegion, rounds, accuracy: score });
   await gradeCards(db, userId, recalled);
   await addEvents(db, userId, events);
+  const graded = rounds.filter((round) => round.score !== null);
+  const speaking = graded.filter((round) => isSpoken(round.kind)).length;
+  await addEffort(db, userId, { speaking, reading: graded.length - speaking });
+  await awardBadges(db, userId);
   const scaffoldingDelta = score === null ? 0 : score >= EASE_OFF_ABOVE ? -1 : score < ADD_HELP_BELOW ? 1 : 0;
   await updatePedagogy(db, userId, { scaffoldingDelta });
   return { accuracy: score };
@@ -105,7 +109,9 @@ const reviewSchema = z.array(z.object({ itemId: z.string().max(60), remembered: 
 export async function completeReview(input: z.input<typeof reviewSchema>): Promise<void> {
   const userId = await requireUser();
   const results = reviewSchema.parse(input).filter((result) => findItem(result.itemId));
-  await gradeCards(await getDb(), userId, new Map(results.map((r) => [r.itemId, r.remembered])));
+  const db = await getDb();
+  await gradeCards(db, userId, new Map(results.map((r) => [r.itemId, r.remembered])));
+  await addEffort(db, userId, { cards: results.length });
 }
 
 const lookupSchema = z.array(z.string().trim().min(1).max(60)).max(40);

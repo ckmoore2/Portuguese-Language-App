@@ -21,6 +21,18 @@ Assumed: a free web app, no ads or analytics, run by a small company, used by ad
 
 A product choice. Portugal lets people consent to online services from [13](https://data.dre.pt/eli/lei/58/2019/08/08/p/dre/pt/html) (Law 58/2019, Art. 16). Other EU countries can set any age up to [16](https://gdpr-info.eu/art-8-gdpr/), and US rules on children under 13 ([COPPA](https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions)) apply once an operator knows it has a child's data. An app about relocating is for adults, so one adult age avoids all of that. The app asks people to confirm it; it doesn't verify it.
 
+## Games, coins and pods
+
+| Question | Where it stands |
+| --- | --- |
+| What strangers see | A name built from a fixed list, scores and ready-made phrases. Joining is a choice, and `players.listed` takes someone off leaderboards. Leaving deletes the player's rows |
+| Voice check-ins | The clip goes to the speech service and is dropped. Only "checked in" is stored. The transcript is shown once to the speaker |
+| Text between people | Only a pod's story relay. An AI check blocks insults, contact details and private facts before anyone else sees a line. It will miss some |
+| Coins | Earned only by practice. No purchase, sale, transfer, cash-out or prize |
+| Gambling law, Portugal | [Decree-Law 422/89](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-67109378) Art. 1 defines games of chance as ones whose result rests only or mainly on luck. [Art. 159](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-67109378-117132998) covers contests, knowledge ones included, that award prizes with economic value. Coin goals depend on practice and coins have no economic value, so neither seems to fit. **This is a reading by an engineer; ask the lawyer.** US state rules were not researched |
+
+Any change that gives coins a price, a prize or a way out reopens the gambling question.
+
 ## Does not seem to apply today
 
 | Rule | Why | What would change that |
@@ -38,4 +50,6 @@ A product choice. Portugal lets people consent to online services from [13](http
 5. **Portuguese versions** of the legal pages, if the app is offered to people in Portugal. Ask the lawyer. A native speaker must review them.
 6. **Trademark search** for "Mercury 3 Nine" and "Zodiac Gemini". Mercury and Gemini are both names of existing technology products, and Gemini is Google's AI, which this app can use.
 7. **Records and breaches.** Write down what data is processed, and who does what if it leaks.
-8. **If the app starts charging:** prices, refunds, the EU 14-day withdrawal right, Portugal's complaints book, and accessibility all need work first. Not researched yet.
+8. **Reporting and moderation.** Pods let people read each other's lines. There is no report button and no one assigned to handle complaints. Ask the lawyer which duties under the EU Digital Services Act apply. Not researched yet.
+9. **Coin goals.** Have the lawyer confirm the reading above, for Portugal and the US states you serve.
+10. **If the app starts charging:** prices, refunds, the EU 14-day withdrawal right, Portugal's complaints book, and accessibility all need work first. Not researched yet.

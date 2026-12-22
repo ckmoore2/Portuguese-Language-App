@@ -9,6 +9,32 @@
 
 The translator has not been run with a real AI model, and login has not been run against a real Supabase project.
 
+### Games and competing, also 22 December
+- **Compete** (optional): seven games. Sprint (60 seconds), trivia, a tram board game, pairs, a word puzzle, hangman, and a speaking trial with tongue twisters
+- On your own, 1 on 1, random groups of 4, 6 or 8, or friends with a code. Level and language direction for the sprint. Ranked sprints change an Elo rating and earn weekly league points (Bronze, Silver, Gold)
+- Leaderboards: all practice on one scale, league, rating, and one per game
+- Daily points and streaks, 16 badges, study pods with a shared streak, voice check-ins and a story relay, and coin goals
+- The tutor page now also has an app assistant and 20 Questions
+- Database: ten new tables in `drizzle/0003_compete.sql`
+
+How it stays fair: the server picks questions, keeps time and scores every game. The browser never gets an answer early. Everyone in a match gets the same questions, and people don't need to be online together.
+
+| The brief asked for | Built instead | Reason |
+| --- | --- | --- |
+| Voice clips posted to the pod | The pod sees "checked in" | The app doesn't store recordings |
+| A chat thread for word games | Shared puzzles, six ready-made phrases, and the pod story | Open chat between strangers needs moderation nobody is doing yet |
+| Live head-to-head duels | Same questions, played within 24 hours. Scores update when you answer | Works with few players and on serverless hosting |
+| Coins won from the pot | Play coins with no value | Keeps it away from gambling law. See `docs/COMPLIANCE.md` |
+| Speed for everything | Only the sprint is ranked | Speaking and grammar need time |
+
+Not checked: two real people playing over the internet, live speech scoring, the assistant, 20 Questions and the story check with a real AI model. No native speaker has reviewed the phrases, daily questions or tongue twisters.
+
+Known gaps:
+- **All practice** counts results reported by the browser (capped at 300 points a day), so a determined person can inflate it. Matches can't be inflated that way.
+- Someone with two accounts could see a match's questions on one and play on the other.
+- Results settle when someone opens a page, because there's no scheduled job. Nothing is lost, but a quiet day settles late.
+- Pods have no report or remove-member button.
+
 ## Built
 - Onboarding: region, goals, level, timeline, learning style
 - Session rotation: typed recall, lesson, game, fact, **break**, then lesson or story, game or tutor, exit check, fact
@@ -20,9 +46,9 @@ The translator has not been run with a real AI model, and login has not been run
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-152 automated tests, typecheck, lint and production build pass.
+208 automated tests, typecheck, lint and production build pass.
 
-36 Playwright tests (18 at phone width, 18 at desktop) cover onboarding, full sessions with the break and exit check, all eight missions, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+56 Playwright tests (28 at phone width, 28 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all eight missions, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 

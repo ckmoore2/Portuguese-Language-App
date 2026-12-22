@@ -14,7 +14,7 @@ Open http://localhost:3000. With no keys you get a built-in learner, a local dat
 ## Add services
 | To turn on | Set in `.env.local` |
 | --- | --- |
-| Tutor and translator | `ANTHROPIC_API_KEY`, or change `AI_PROVIDER` |
+| Tutor, app assistant, translator, 20 Questions and pod stories | `ANTHROPIC_API_KEY`, or change `AI_PROVIDER` |
 | Voice and pronunciation scores | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` |
 | Memory search by meaning | `OPENAI_API_KEY` |
 

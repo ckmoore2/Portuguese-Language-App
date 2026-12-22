@@ -128,7 +128,7 @@ describe("database (real Postgres with pgvector)", () => {
       sql`select relname, relrowsecurity from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace`,
     );
     const list = (Array.isArray(rows) ? rows : (rows as unknown as { rows: typeof rows }).rows) as Array<{ relname: string; relrowsecurity: boolean }>;
-    expect(list).toHaveLength(6);
+    expect(list).toHaveLength(16);
     expect(list.filter((t) => !t.relrowsecurity)).toEqual([]);
   });
 
