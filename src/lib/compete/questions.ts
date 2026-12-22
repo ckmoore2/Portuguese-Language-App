@@ -46,11 +46,11 @@ export function wordQuestion(seed: number, turn: number, kinds: readonly Kind[],
   }
   // Wrong choices come from the same setting first, so they're plausible.
   const others = shuffle(SHARED.filter((other) => other.item.en !== item.en), random).sort((a, b) => Number(b.mission === mission) - Number(a.mission === mission));
-  const options = shuffle([item, ...others.slice(0, optionCount - 1).map((other) => other.item)], random).map((option) => ({
-    id: option.id, label: kind === "portuguese" ? option.phrase : option.en,
-  }));
+  const choices = shuffle([item, ...others.slice(0, optionCount - 1).map((other) => other.item)], random);
+  // Options are numbered: an item's own id is its Portuguese name, which would give the answer away.
+  const options = choices.map((choice, i) => ({ id: String(i), label: kind === "portuguese" ? choice.phrase : choice.en }));
   const prompt = kind === "portuguese" ? item.en : kind === "listen" ? (item.spoken ?? item.phrase) : item.phrase;
-  return { ...base, kind, prompt, options, answer: item.id };
+  return { ...base, kind, prompt, options, answer: String(choices.indexOf(item)) };
 }
 
 export function triviaQuestion(seed: number, turn: number): Question {
@@ -76,10 +76,15 @@ export const pickPairs = (seed: number, count: number) => {
 };
 
 const letters = (text: string) => normalize(text).replaceAll(" ", "");
+const singleWords = () => SHARED.filter(({ item }) => /^[\p{L}]{4,8}$/u.test(item.label));
+/** The word for 20 Questions. The next round gives the next word, so none repeats until all have been used. */
+export function questionsWord(round: number): MissionItem {
+  const words = shuffle(singleWords(), seededRandom(20));
+  return words[round % words.length].item;
+}
 /** One word of four to eight letters. Accents are dropped on the board and shown in the answer. */
 export function hiddenWord(seed: number): { item: MissionItem; letters: string; clue: string } {
-  const single = SHARED.filter(({ item }) => /^[\p{L}]{4,8}$/u.test(item.label));
-  const { mission, item } = shuffle(single, seededRandom(seed))[0];
+  const { mission, item } = shuffle(singleWords(), seededRandom(seed))[0];
   return { item, letters: letters(item.label), clue: mission.skill };
 }
 export function hiddenPhrase(seed: number): MissionItem {

@@ -8,3 +8,5 @@ export function getSynthesizer(): SpeechSynthesizer {
   if (azure) return azureSynthesizer(azure);
   throw new SpeechNotConfiguredError("Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION");
 }
+
+export const hasServerVoice = (): boolean => azureConfig() !== null;

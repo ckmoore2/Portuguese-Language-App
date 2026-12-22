@@ -84,9 +84,9 @@ export function MissionGame(props: MissionGameProps) {
         board={mission.board}
         scaffolding={scaffolding}
         onReplay={() => setReplayed((ids) => [...ids, ...round.targetIds])}
-        onFinish={(score) => {
+        onFinish={(score, selfRated) => {
           stopSpeaking();
-          setResults((all) => [...all, { kind: round.kind, itemIds: round.targetIds, score }]);
+          setResults((all) => [...all, { kind: round.kind, itemIds: round.targetIds, score, ...(selfRated && { selfRated }) }]);
           setIndex(index + 1);
         }}
       />
@@ -99,13 +99,13 @@ interface RoundViewProps {
   board: string;
   scaffolding: number;
   onReplay: () => void;
-  onFinish: (score: RoundResult["score"]) => void;
+  onFinish: (score: RoundResult["score"], selfRated: boolean) => void;
 }
 
 function RoundView({ round, board, scaffolding, onReplay, onFinish }: RoundViewProps) {
   const [selected, setSelected] = useState<string[]>([]);
   const [misses, setMisses] = useState(0);
-  const [outcome, setOutcome] = useState<{ score: RoundResult["score"]; message: string } | null>(null);
+  const [outcome, setOutcome] = useState<{ score: RoundResult["score"]; message: string; selfRated: boolean } | null>(null);
   const [voice, setVoice] = useState<SpeakOutcome | null>(null);
   const [showText, setShowText] = useState(false);
   const plays = useRef(0);
@@ -128,7 +128,7 @@ function RoundView({ round, board, scaffolding, onReplay, onFinish }: RoundViewP
     if (outcome) nextButton.current?.focus();
   }, [outcome]);
 
-  const finish = (score: RoundResult["score"], message: string) => setOutcome({ score, message });
+  const finish = (score: RoundResult["score"], message: string, selfRated = false) => setOutcome({ score, message, selfRated });
 
   function miss() {
     const next = misses + 1;
@@ -154,9 +154,9 @@ function RoundView({ round, board, scaffolding, onReplay, onFinish }: RoundViewP
     setSelected((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
   }
 
-  function spoken({ passed }: SpeakingResult) {
+  function spoken({ passed, selfRated }: SpeakingResult) {
     if (outcome) return;
-    if (passed === null) finish(null, "Saved as practice. It won't count toward your accuracy.");
+    if (passed === null) finish(null, "Saved as practice. It won't count toward your accuracy.", selfRated);
     else if (passed) finish(scoreForMisses(misses) as 0 | 0.5 | 1, "Clear and understood.");
     else miss();
   }
@@ -283,7 +283,7 @@ function RoundView({ round, board, scaffolding, onReplay, onFinish }: RoundViewP
               ))}{" "}
               in Infopédia
             </p>
-            <Button ref={nextButton} size="lg" onClick={() => onFinish(outcome.score)}>Next</Button>
+            <Button ref={nextButton} size="lg" onClick={() => onFinish(outcome.score, outcome.selfRated)}>Next</Button>
           </div>
         )}
       </div>

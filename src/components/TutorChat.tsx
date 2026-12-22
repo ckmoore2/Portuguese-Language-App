@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { SpeakButton } from "@/components/audio/SpeakButton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,8 @@ import { findBrazilianForms, portugueseSpans } from "@/lib/language/ptpt";
 interface Props {
   mode: TutorMode;
   mission: MissionType;
+  /** 20 Questions only: which word to play. */
+  round?: number;
   region: Region;
   doneLabel: string;
   onDone: () => void;
@@ -41,21 +43,23 @@ function TutorText({ text }: { text: string }) {
   );
 }
 
-export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
+export function TutorChat({ mode, mission, round = 0, region, doneLabel, onDone }: Props) {
+  const inputId = useId(); // several chats can be on the page at once
   const [input, setInput] = useState("");
   const [ending, setEnding] = useState<"no" | "saving" | "failed">("no");
-  const [transport] = useState(() => new DefaultChatTransport({ api: "/api/chat", body: { mode, mission, round: Math.floor(Math.random() * 1_000_000) } }));
+  const [transport] = useState(() => new DefaultChatTransport({ api: "/api/chat", body: { mode, mission, round } }));
   const { messages, sendMessage, status, error, regenerate, stop } = useChat({ transport });
   const bottom = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
 
-  useEffect(() => bottom.current?.scrollIntoView({ block: "nearest" }), [messages]);
+  // The braces matter: newer browsers return a promise here, and React would take it for a cleanup function.
+  useEffect(() => { void bottom.current?.scrollIntoView({ block: "nearest" }); }, [messages]);
 
   const intro =
     mode === "journal" ? "Write two or three sentences in Portuguese about your day. Mistakes are the point."
     : mode === "roleplay" ? `${REGION_PROFILES[region].settings[mission]} Say hello and see what happens.`
     : mode === "assistant" ? "Ask what to practice next, where something is, or what a phrase means."
-    : mode === "questions" ? "I'm thinking of a Portuguese word from your missions. Ask yes-or-no questions in Portuguese to find it. You have 20."
+    : mode === "questions" ? "I'm thinking of a Portuguese word from your missions. Ask yes-or-no questions in Portuguese to find it. You have 20. Press New word for another game."
     : "Ask anything about Portuguese or daily life in Portugal, or just start talking.";
 
   function send() {
@@ -66,8 +70,8 @@ export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
   }
 
   async function finish() {
-    void stop();
     if (mode === "assistant" || mode === "questions") return onDone(); // nothing here worth remembering
+    void stop();
     const transcript = messages.map((m) => ({ role: m.role === "user" ? "user" : "assistant", text: textOf(m).slice(0, 4000) })).filter((t) => t.text).slice(-60);
     if (transcript.length < 2) return onDone();
     setEnding("saving");
@@ -97,8 +101,8 @@ export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
       {error && <div role="alert" className="flex flex-wrap items-center gap-3 text-brick">The tutor couldn&apos;t reply.<Button variant="outline" onClick={() => void regenerate()}>Try again</Button></div>}
       <div ref={bottom} />
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <label htmlFor="tutor-input" className="sr-only">Your message</label>
-        <Textarea id="tutor-input" value={input} maxLength={2000} rows={3} className="bg-card text-base md:text-base" onChange={(e) => setInput(e.target.value)}
+        <label htmlFor={inputId} className="sr-only">Your message</label>
+        <Textarea id={inputId} value={input} maxLength={2000} rows={3} className="bg-card text-base md:text-base" onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
         <div className="flex flex-wrap items-center gap-3">
           <Button size="lg" type="submit" disabled={busy || !input.trim()}>Send</Button>

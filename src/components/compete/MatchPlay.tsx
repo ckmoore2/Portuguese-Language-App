@@ -7,20 +7,22 @@ import { SpeakButton, SpeakLine, VoiceNotice } from "@/components/audio/SpeakBut
 import { Button, buttonVariants } from "@/components/ui/button";
 import { speak, stopSpeaking, type SpeakOutcome } from "@/lib/audio/client/speaker";
 import type { MatchView } from "@/lib/compete/present";
-import { GAME_INFO, PHRASES, type Action, type Feedback, type PlayView } from "@/lib/compete/types";
+import { GAME_INFO, hasListening, PHRASES, type Action, type Feedback, type PlayView } from "@/lib/compete/types";
 import { BoardGame, HangmanGame, PairsGame, WordGame } from "./boards";
 import { QuestionCard } from "./QuestionCard";
+import { useCanHear } from "./useCanHear";
 import { VoiceClip } from "./VoiceClip";
 
 const REFRESH_MS = 10_000;
 
-export function MatchPlay({ initial }: { initial: MatchView }) {
+export function MatchPlay({ initial, serverVoice }: { initial: MatchView; serverVoice: boolean }) {
   const [match, setMatch] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   /** Goes up with every reply. It resets the clock and answer fields, while cards and keys keep keyboard focus. */
   const [turn, setTurn] = useState(0);
   const sending = useRef(false);
+  const canHear = useCanHear(serverVoice);
   const { view, entrants } = match;
   const waiting = Boolean(view?.done) && !match.over && match.size > 1;
 
@@ -54,8 +56,12 @@ export function MatchPlay({ initial }: { initial: MatchView }) {
 
   return (
     <div className="space-y-8">
-      {match.code && !match.over && entrants.length < match.size && (
+      {match.code && !match.over && entrants.length + match.left < match.size && (
         <p className="max-w-prose border-l-4 border-sun bg-card px-4 py-3">Send your friends this code: <strong className="font-board text-2xl tracking-widest">{match.code}</strong>. They enter it on the Compete page.</p>
+      )}
+      {!view?.done && !match.over && <p><strong>Finish by {match.closes}.</strong>{match.ranked && " Not finishing counts as a loss."}</p>}
+      {!view?.done && !match.over && match.ranked && canHear === false && hasListening(match.game, match.settings.direction) && (
+        <p role="alert" className="max-w-prose border-l-4 border-brick bg-card px-4 py-3">This match has listening questions, and this device has no voice from Portugal to read them. Play it on another device if you can.</p>
       )}
       {failed && <p role="alert" className="text-brick">That didn&apos;t go through. Check your connection and try again.</p>}
 
@@ -63,7 +69,8 @@ export function MatchPlay({ initial }: { initial: MatchView }) {
         <Button size="lg" disabled={busy} onClick={() => void send({ type: "start" })}>Start</Button>
       )}
       {!view && match.over && <p>This match ended before you played.</p>}
-      {view && !view.done && !match.over && <Game turn={turn} view={view} busy={busy} matchId={match.id} send={send} onMatch={(next) => { setMatch(next); setTurn((n) => n + 1); }} />}
+      {view && !view.done && match.over && <p>Time ran out before you finished this game, so it has no result.</p>}
+      {view && !view.done && !match.over && <Game canRead={!match.ranked} turn={turn} view={view} busy={busy} matchId={match.id} send={send} onMatch={(next) => { setMatch(next); setTurn((n) => n + 1); }} />}
       {view?.done && <Result match={match} view={view} />}
 
       <Players match={match} />
@@ -83,6 +90,8 @@ export function MatchPlay({ initial }: { initial: MatchView }) {
 }
 
 interface GameProps {
+  /** Whether a listening question may show its words when the audio can't play. Not in ranked play, where it would be easier. */
+  canRead: boolean;
   turn: number;
   view: PlayView;
   busy: boolean;
@@ -91,7 +100,7 @@ interface GameProps {
   onMatch: (match: MatchView) => void;
 }
 
-function Game({ turn, view, busy, matchId, send, onMatch }: GameProps) {
+function Game({ canRead, turn, view, busy, matchId, send, onMatch }: GameProps) {
   return (
     <section className="space-y-5" aria-label={GAME_INFO[view.game].title}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
@@ -102,7 +111,7 @@ function Game({ turn, view, busy, matchId, send, onMatch }: GameProps) {
       </div>
       {view.feedback && <FeedbackLine feedback={view.feedback} />}
       {view.board && <BoardGame board={view.board} busy={busy} onStep={(steps) => void send({ type: "step", steps })} />}
-      {view.question?.kind === "listen" && <AutoPlay key={`play-${turn}`} text={view.question.prompt} />}
+      {view.question?.kind === "listen" && <AutoPlay key={`play-${turn}`} text={view.question.prompt} canRead={canRead} />}
       {view.question && <QuestionCard key={`ask-${turn}`} question={view.question} busy={busy} onAnswer={(value) => void send({ type: "answer", value })} />}
       {view.cards && <PairsGame cards={view.cards} missed={view.missed} onFlip={(card) => void send({ type: "flip", card })} />}
       {view.word && <WordGame key={`word-${turn}`} word={view.word} busy={busy} onGuess={(word) => void send({ type: "guess", word })} />}
@@ -136,7 +145,7 @@ function Clock({ ms, onEnd }: { ms: number; onEnd: () => void }) {
   return <p role="timer" className="font-board text-3xl tabular-nums">{Math.ceil(left / 1000)} seconds</p>;
 }
 
-function AutoPlay({ text }: { text: string }) {
+function AutoPlay({ text, canRead }: { text: string; canRead: boolean }) {
   const [outcome, setOutcome] = useState<SpeakOutcome | null>(null);
   useEffect(() => {
     let current = true;
@@ -146,7 +155,12 @@ function AutoPlay({ text }: { text: string }) {
       stopSpeaking();
     };
   }, [text]);
-  return <VoiceNotice outcome={outcome} />;
+  return (
+    <div className="space-y-2">
+      <VoiceNotice outcome={outcome} />
+      {canRead && (outcome === "no_voice" || outcome === "failed") && <p>Read it instead: <span lang="pt-PT" className="font-board text-3xl">{text}</span></p>}
+    </div>
+  );
 }
 
 function FeedbackLine({ feedback }: { feedback: Feedback }) {
@@ -161,12 +175,13 @@ function FeedbackLine({ feedback }: { feedback: Feedback }) {
 
 function Result({ match, view }: { match: MatchView; view: PlayView }) {
   const me = match.entrants.find((entrant) => entrant.isMe);
-  const alone = match.over && match.entrants.length < 2;
+  const alone = match.over && match.entrants.length + match.left < 2;
   const headline =
     match.size === 1 ? "Finished"
     : !match.over ? "Finished. Waiting for the others"
     : alone ? "Nobody joined in time"
-    : me?.place === 1 ? "You won" : `You came ${["", "first", "second", "third"][me?.place ?? 0] ?? `number ${me?.place}`}`;
+    : !me?.place ? "Finished"
+    : me.place === 1 ? (!match.drawn ? "You won" : match.size === 2 ? "A draw" : "You tied for first") : `You came ${["", "first", "second", "third"][me.place] ?? `number ${me.place}`}`;
   return (
     <section className="space-y-3" aria-live="polite">
       <h2>{headline}</h2>
@@ -185,7 +200,7 @@ function Result({ match, view }: { match: MatchView; view: PlayView }) {
 
 function Players({ match }: { match: MatchView }) {
   if (match.size === 1) return null;
-  const open = match.size - match.entrants.length;
+  const open = match.size - match.entrants.length - match.left;
   const rows = [...match.entrants].sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || b.score - a.score);
   return (
     <section className="space-y-3">
@@ -196,12 +211,13 @@ function Players({ match }: { match: MatchView }) {
           return (
             <li key={player.name} className="flex flex-wrap items-baseline justify-between gap-x-6 py-3">
               <span><strong><span lang="pt-PT">{player.name}</span>{player.isMe && " (you)"}</strong>{phrase && <span lang="pt-PT">: “{phrase.pt}”</span>}</span>
-              <span>{player.finished ? `${player.score} points` : player.started ? `Playing, ${player.score} so far` : match.over ? "Didn't play" : "Not started"}</span>
+              <span>{player.finished ? `${player.score} points` : match.over ? (player.started ? "Didn't finish" : "Didn't play") : player.started ? `Playing, ${player.score} so far` : "Not started"}</span>
             </li>
           );
         })}
       </ul>
-      {open > 0 && !match.over && <p>{open === 1 ? "One place is" : `${open} places are`} still open. You can play now; whoever joins gets the same questions. The match closes after 24 hours.</p>}
+      {match.left > 0 && <p>{match.left === 1 ? "One player has" : `${match.left} players have`} left the games. Their result still counts here, without their name.</p>}
+      {open > 0 && !match.over && <p>{open === 1 ? "One place is" : `${open} places are`} still open. You can play now; whoever joins gets the same questions. The match closes {match.closes}. Anyone who joins late gets at least 12 hours.</p>}
     </section>
   );
 }

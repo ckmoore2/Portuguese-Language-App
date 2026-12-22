@@ -47,6 +47,7 @@ const missionResultSchema = z.object({
         kind: z.enum(ACTIVITY_KINDS),
         itemIds: z.array(z.string().max(60)).min(1).max(6),
         score: z.union([z.literal(0), z.literal(0.5), z.literal(1)]).nullable(),
+        selfRated: z.boolean().optional(),
       }),
     )
     .min(1)
@@ -95,9 +96,10 @@ export async function completeMission(input: MissionResultInput): Promise<{ accu
   await saveMission(db, userId, { missionType, region: learner.selectedRegion, rounds, accuracy: score });
   await gradeCards(db, userId, recalled);
   await addEvents(db, userId, events);
-  const graded = rounds.filter((round) => round.score !== null);
-  const speaking = graded.filter((round) => isSpoken(round.kind)).length;
-  await addEffort(db, userId, { speaking, reading: graded.length - speaking });
+  // Skipped rounds earn nothing. Speaking without a scoring service does: they recorded it and listened back.
+  const speaking = rounds.filter((round) => isSpoken(round.kind) && (round.score !== null || round.selfRated)).length;
+  const reading = rounds.filter((round) => !isSpoken(round.kind) && round.score !== null).length;
+  await addEffort(db, userId, { speaking, reading });
   await awardBadges(db, userId);
   const scaffoldingDelta = score === null ? 0 : score >= EASE_OFF_ABOVE ? -1 : score < ADD_HELP_BELOW ? 1 : 0;
   await updatePedagogy(db, userId, { scaffoldingDelta });

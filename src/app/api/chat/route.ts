@@ -4,7 +4,7 @@ import { apiError, guard } from "@/lib/api/guard";
 import { isAiConfigured, tutorModel } from "@/lib/ai/provider";
 import { TUTOR_MODES, tutorPrompt, type TutorExtras } from "@/lib/ai/prompts/tutor";
 import { getDb } from "@/lib/db/client";
-import { hiddenWord } from "@/lib/compete/questions";
+import { questionsWord } from "@/lib/compete/questions";
 import { DAILY_GOAL } from "@/lib/compete/rules";
 import { dailySummary, dueCards, getLearner } from "@/lib/db/repo";
 import { missionTypeSchema } from "@/lib/domain";
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const [{ points, streak }, due] = await Promise.all([dailySummary(db, access.userId), dueCards(db, access.userId, 50)]);
     extras.today = { points, streak, goal: DAILY_GOAL, wordsDue: due.length };
   }
-  if (body.data.mode === "questions") extras.secret = hiddenWord(body.data.round).item;
+  if (body.data.mode === "questions") extras.secret = questionsWord(body.data.round);
 
   const result = streamText({
     model: tutorModel(),

@@ -1,7 +1,7 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
 import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
 import type { PlayState } from "@/lib/compete/engine";
-import type { GameId, MatchSettings } from "@/lib/compete/types";
+import type { GameId, Leaver, MatchSettings } from "@/lib/compete/types";
 import type { CompletedRound } from "@/lib/game/types";
 
 /** 1024 fits both text-embedding-3-small (shortened) and Voyage's default size. */
@@ -153,6 +153,8 @@ export const matches = pgTable(
     createdAt,
     closesAt: timestamp("closes_at", { withTimezone: true }).notNull(),
     settledAt: timestamp("settled_at", { withTimezone: true }),
+    /** Nameless results of players who left the games, so the others still get theirs. */
+    leavers: jsonb("leavers").$type<Leaver[]>().notNull().default([]),
   },
   (t) => [index("matches_open_idx").on(t.settingsKey, t.settledAt), index("matches_closes_idx").on(t.closesAt)],
 );

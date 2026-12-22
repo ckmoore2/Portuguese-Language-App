@@ -1,11 +1,11 @@
 import { randomInt } from "node:crypto";
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, max, or, sql } from "drizzle-orm";
-import { play as applyMove, playMs, startPlay, type Move, type PlayState } from "@/lib/compete/engine";
+import { play as applyMove, playMs, SPRINT_MS, startPlay, type Move, type PlayState } from "@/lib/compete/engine";
 import {
   addDays, BADGE_COINS, DAILY_CAP, DAILY_GOAL, dayIn, leaguePoints, longestStreak, nextTier, placeOf, playPoints, podStreak,
   POINTS, ratingChanges, splitPot, streak, weekOf, type Entrant,
 } from "@/lib/compete/rules";
-import type { GameId, MatchSettings } from "@/lib/compete/types";
+import type { GameId, Leaver, MatchSettings } from "@/lib/compete/types";
 import { BADGES, type BadgeStats } from "@/lib/content/badges";
 import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
 import type { CompletedRound } from "@/lib/game/types";
@@ -273,6 +273,7 @@ export async function exportLearner(db: Db, userId: string) {
 export async function deleteLearner(db: Db, userId: string) {
   await db.transaction(async (tx) => {
     await leavePod(tx, userId); // so an empty pod doesn't stay behind
+    await leaveMatches(tx, userId);
     await tx.delete(users).where(eq(users.id, userId));
   });
 }
@@ -350,11 +351,17 @@ export async function dailySummary(db: Conn, userId: string, now = new Date()) {
   return { today, points: row?.points ?? 0, spokeUp: row?.spokeUp ?? false, streak: streak(goalDays, today), coins: me?.coins ?? 0 };
 }
 
+/** How many players who have since left the games came first. */
+const firstsAmong = (leavers: readonly Leaver[]) => leavers.filter((leaver) => leaver.place === 1).length;
+
 async function badgeStats(db: Db, userId: string): Promise<BadgeStats> {
   const [days, games, plays, kept, goals] = await Promise.all([
     db.select().from(activityDays).where(eq(activityDays.userId, userId)),
     db
-      .select({ game: matches.game, size: matches.size, place: matchPlayers.place, settledAt: matches.settledAt })
+      .select({
+        game: matches.game, size: matches.size, place: matchPlayers.place,
+        firsts: sql<number>`(select count(*)::int from ${matchPlayers} as others where others.match_id = ${matches.id} and others.place = 1)`, leavers: matches.leavers,
+      })
       .from(matchPlayers)
       .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
       .where(and(eq(matchPlayers.userId, userId), isNotNull(matchPlayers.finishedAt))),
@@ -370,7 +377,7 @@ async function badgeStats(db: Db, userId: string): Promise<BadgeStats> {
     goalStreak: longestStreak(new Set(days.filter((row) => row.points >= DAILY_GOAL).map((row) => row.day))),
     finished: games.length,
     gamesTried: new Set(games.map((row) => row.game)).size,
-    wins: games.filter((row) => row.size > 1 && row.place === 1).length,
+    wins: games.filter((row) => row.size > 1 && row.place === 1 && row.firsts + firstsAmong(row.leavers) === 1).length, // a draw isn't a win
     wordsKept: kept.length,
     skillsMet: SKILLS.filter((skill) => skills[skill].level === "secure" || skills[skill].level === "strong").length,
     checkIns: days.filter((row) => row.spokeUp).length,
@@ -421,15 +428,57 @@ export async function setListed(db: Conn, userId: string, listed: boolean) {
   await db.update(players).set({ listed }).where(eq(players.userId, userId));
 }
 
+/**
+ * Takes the learner out of their matches. Other players keep a nameless result to be ranked against, so
+ * leaving can't undo a loss. Matches nobody else is in are deleted.
+ */
+async function leaveMatches(tx: Conn, userId: string, now = new Date()) {
+  const [me] = await tx.select({ rating: players.rating }).from(players).where(eq(players.userId, userId));
+  if (!me) return;
+  // Locked in one order, so nobody can join or settle these matches meanwhile.
+  const mine = await tx
+    .select({ id: matches.id, leavers: matches.leavers })
+    .from(matches)
+    .innerJoin(matchPlayers, eq(matchPlayers.matchId, matches.id))
+    .where(eq(matchPlayers.userId, userId))
+    .orderBy(asc(matches.id))
+    .for("update", { of: matches });
+  if (mine.length === 0) return;
+  const entries = await tx.select().from(matchPlayers).where(inArray(matchPlayers.matchId, mine.map((match) => match.id)));
+  const empty: string[] = [];
+  for (const { id, leavers } of mine) {
+    const inMatch = entries.filter((entry) => entry.matchId === id);
+    const entry = inMatch.find((row) => row.userId === userId);
+    if (!entry) continue;
+    if (inMatch.length === 1) {
+      empty.push(id);
+      continue;
+    }
+    // A sprint that has run out counts, even if their browser never said so.
+    const state = entry.state?.game === "sprint" ? applyMove(entry.state, { type: "tick" }, now.getTime()) : entry.state;
+    const finished = state !== null && state.finishedAt !== null;
+    const left: Leaver = { rating: me.rating, score: entry.score, ms: finished ? Math.round(playMs(state)) : 0, finished, place: entry.place };
+    await tx.update(matches).set({ leavers: [...leavers, left] }).where(eq(matches.id, id));
+  }
+  if (empty.length) await tx.delete(matches).where(inArray(matches.id, empty));
+}
+
 /** Takes the learner off every board and out of every match and pod. Badges and practice stay. */
-export async function leavePlay(db: Db, userId: string) {
+export async function leavePlay(db: Db, userId: string, now = new Date()) {
   await db.transaction(async (tx) => {
     await leavePod(tx, userId);
+    await leaveMatches(tx, userId, now);
     await tx.delete(players).where(eq(players.userId, userId));
   });
 }
 
 const MATCH_HOURS = 24;
+/** The least time someone gets when they join a match that has been open for a while. */
+const JOIN_HOURS = 12;
+/** Starting always leaves time to finish, even just before the match closes. */
+const START_MINUTES = 10;
+/** The match's closing time, moved later when it would leave less than this. */
+const closesNoSoonerThan = (now: Date, ms: number) => sql`greatest(${matches.closesAt}, ${new Date(now.getTime() + ms).toISOString()}::timestamptz)`;
 /** Players start out matched within this many rating points. The longer a match waits, the wider it looks. */
 const RATING_GAP = 150;
 const WIDEN_PER_HOUR = 50;
@@ -480,12 +529,20 @@ export async function findMatch(db: Db, userId: string, request: MatchRequest, n
           gt(matches.closesAt, new Date(now.getTime() + 10 * 60_000)), // enough time left to play it
         ))
         .groupBy(matches.id)
-        .having(sql`count(*) < ${size}::int and bool_and(${matchPlayers.userId} <> ${userId}::uuid) and ${gap} <= ${RATING_GAP}::int + ${WIDEN_PER_HOUR}::int * ${hoursOpen}`)
+        .having(sql`count(*) + jsonb_array_length(${matches.leavers}) < ${size}::int and bool_and(${matchPlayers.userId} <> ${userId}::uuid) and ${gap} <= ${RATING_GAP}::int + ${WIDEN_PER_HOUR}::int * ${hoursOpen}`)
         .orderBy(asc(gap), asc(matches.createdAt))
         .limit(1);
-      if (open) {
-        await tx.insert(matchPlayers).values({ matchId: open.id, userId });
-        return open.id;
+      // Checked again while updating: the match may have settled or been deleted since.
+      const [joined] = open
+        ? await tx
+            .update(matches)
+            .set({ closesAt: closesNoSoonerThan(now, JOIN_HOURS * 3_600_000) })
+            .where(and(eq(matches.id, open.id), isNull(matches.settledAt)))
+            .returning({ id: matches.id })
+        : [];
+      if (joined) {
+        await tx.insert(matchPlayers).values({ matchId: joined.id, userId });
+        return joined.id;
       }
     }
     const [created] = await tx
@@ -507,7 +564,8 @@ export async function joinMatchByCode(db: Db, userId: string, code: string, now 
     if (!match) return null;
     const inside = await tx.select({ userId: matchPlayers.userId }).from(matchPlayers).where(eq(matchPlayers.matchId, match.id));
     if (inside.some((row) => row.userId === userId)) return match.id;
-    if (inside.length >= match.size) return null;
+    if (inside.length + match.leavers.length >= match.size) return null;
+    await tx.update(matches).set({ closesAt: closesNoSoonerThan(now, JOIN_HOURS * 3_600_000) }).where(eq(matches.id, match.id));
     await tx.insert(matchPlayers).values({ matchId: match.id, userId });
     return match.id;
   });
@@ -516,10 +574,11 @@ export async function joinMatchByCode(db: Db, userId: string, code: string, now 
 /** Null unless the learner is in the match. */
 export async function getMatch(db: Conn, userId: string, matchId: string) {
   const rows = await db
-    .select({ match: matches, entry: matchPlayers, name: players.name })
+    .select({ match: matches, entry: matchPlayers, name: players.name, zone: users.timeZone })
     .from(matchPlayers)
     .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
     .innerJoin(players, eq(players.userId, matchPlayers.userId))
+    .innerJoin(users, eq(users.id, matchPlayers.userId))
     .where(eq(matchPlayers.matchId, matchId))
     .orderBy(asc(matchPlayers.joinedAt));
   const mine = rows.find((row) => row.entry.userId === userId);
@@ -527,6 +586,8 @@ export async function getMatch(db: Conn, userId: string, matchId: string) {
   return {
     match: mine.match,
     state: mine.entry.state,
+    /** The viewer's own time zone. */
+    zone: mine.zone,
     entrants: rows.map(({ entry, name }) => ({
       name, isMe: entry.userId === userId, score: entry.score, ms: entry.ms, started: entry.state !== null, finished: entry.finishedAt !== null,
       place: entry.place, ratingChange: entry.ratingChange, phrase: entry.phrase,
@@ -544,7 +605,8 @@ export async function myMatches(db: Conn, userId: string, limit = 12) {
     .select({
       id: matches.id, game: matches.game, size: matches.size, ranked: matches.ranked, settledAt: matches.settledAt, closesAt: matches.closesAt,
       finishedAt: matchPlayers.finishedAt, score: matchPlayers.score, place: matchPlayers.place, ratingChange: matchPlayers.ratingChange,
-      joined: sql<number>`(select count(*)::int from ${matchPlayers} as others where others.match_id = ${matches.id})`,
+      started: sql<boolean>`${matchPlayers.state} is not null`,
+      joined: sql<number>`(select count(*)::int from ${matchPlayers} as others where others.match_id = ${matches.id}) + jsonb_array_length(${matches.leavers})`,
     })
     .from(matchPlayers)
     .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
@@ -553,12 +615,29 @@ export async function myMatches(db: Conn, userId: string, limit = 12) {
     .limit(limit);
 }
 
+/** Saves a game after a move. A finished one also feeds reviews and the daily points. */
+async function saveGame(tx: Conn, userId: string, matchId: string, after: PlayState, finishedAt: Date) {
+  const done = after.finishedAt !== null;
+  await tx
+    .update(matchPlayers)
+    .set({ state: after, score: after.score, ms: done ? Math.round(playMs(after)) : 0, finishedAt: done ? finishedAt : null })
+    .where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, userId)));
+  if (!done) return;
+  // One miss outweighs any hit, as in missions.
+  const recalled = new Map<string, Recall>();
+  for (const { itemId, recall } of after.recalls) if (recalled.get(itemId) !== false) recalled.set(itemId, recall);
+  await gradeCards(tx, userId, recalled, finishedAt);
+  await addEffort(tx, userId, after.game === "shadow" ? { speaking: after.right } : { play: playPoints(after.activeMs, after.right) }, finishedAt);
+}
+
 /**
  * Starts the learner's game, or applies one move to it. The row is locked, so two quick taps can't
  * both count. Returns null when there is nothing to play.
  */
 export async function moveInMatch(db: Db, userId: string, matchId: string, move: Move | "start", now = new Date()): Promise<PlayState | null> {
   const result = await db.transaction(async (tx) => {
+    // Starting can move the closing time. The match is always locked before its players, so nothing waits in a circle.
+    if (move === "start") await tx.select({ id: matches.id }).from(matches).where(eq(matches.id, matchId)).for("update");
     const [row] = await tx
       .select({ entry: matchPlayers, match: matches })
       .from(matchPlayers)
@@ -572,47 +651,64 @@ export async function moveInMatch(db: Db, userId: string, matchId: string, move:
     if (!before && move !== "start") return null;
     const after = !before ? startPlay(match.game, match.seed, match.settings, now.getTime()) : move === "start" ? before : applyMove(before, move, now.getTime());
     if (after === before) return after;
-    const done = after.finishedAt !== null;
-    const ms = done ? Math.round(playMs(after)) : 0;
-    await tx
-      .update(matchPlayers)
-      .set({ state: after, score: after.score, ms, finishedAt: done ? now : null })
-      .where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, userId)));
-    if (done) {
-      // One miss outweighs any hit, as in missions.
-      const recalled = new Map<string, Recall>();
-      for (const { itemId, recall } of after.recalls) if (recalled.get(itemId) !== false) recalled.set(itemId, recall);
-      await gradeCards(tx, userId, recalled, now);
-      await addEffort(tx, userId, after.game === "shadow" ? { speaking: after.right } : { play: playPoints(ms, after.right) }, now);
-    }
+    if (!before) await tx.update(matches).set({ closesAt: closesNoSoonerThan(now, START_MINUTES * 60_000) }).where(eq(matches.id, matchId));
+    await saveGame(tx, userId, matchId, after, now);
     return after;
   });
   if (result?.finishedAt) await settleMatches(db, now);
   return result;
 }
 
+/** Finishes sprints whose 60 seconds are up. A player who closed the tab keeps the score they had. */
+async function finishSprints(db: Db, now: Date) {
+  const overdue = await db
+    .select({ matchId: matchPlayers.matchId, userId: matchPlayers.userId })
+    .from(matchPlayers)
+    .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+    .where(and(
+      eq(matches.game, "sprint"), isNull(matches.settledAt), isNull(matchPlayers.finishedAt),
+      // A little later than the clock, so a last answer still on its way isn't cut off.
+      sql`(${matchPlayers.state}->>'startedAt')::bigint <= ${now.getTime() - SPRINT_MS - 5000}::bigint`,
+    ));
+  for (const { matchId, userId } of overdue) {
+    await db.transaction(async (tx) => {
+      const [entry] = await tx.select().from(matchPlayers).where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, userId))).for("update");
+      if (!entry?.state || entry.finishedAt) return;
+      const after = applyMove(entry.state, { type: "tick" }, now.getTime());
+      if (after.finishedAt !== null) await saveGame(tx, userId, matchId, after, new Date(after.finishedAt));
+    });
+  }
+}
+
 /** Closes matches that are complete or out of time. There is no timer: pages and finished games call this. */
 export async function settleMatches(db: Db, now = new Date()) {
-  const complete = sql`(select count(*) from ${matchPlayers} as p where p.match_id = ${matches.id} and p.finished_at is not null) = ${matches.size}`;
-  const due = await db.select({ id: matches.id }).from(matches).where(and(isNull(matches.settledAt), or(lte(matches.closesAt, now), complete))).limit(50);
+  await finishSprints(db, now);
+  const due = await db.select({ id: matches.id }).from(matches).where(readyToSettle(now)).limit(50);
   for (const { id } of due) await db.transaction((tx) => settleMatch(tx, id, now));
 }
+const readyToSettle = (now: Date) => {
+  const finished = sql`(select count(*) from ${matchPlayers} as p where p.match_id = ${matches.id} and p.finished_at is not null)`;
+  return and(isNull(matches.settledAt), or(lte(matches.closesAt, now), sql`${finished} + jsonb_array_length(${matches.leavers}) = ${matches.size}`));
+};
 
 async function settleMatch(tx: Conn, matchId: string, now: Date) {
   // Claiming the row first means two requests can't both pay out.
-  const [match] = await tx.update(matches).set({ settledAt: now }).where(and(eq(matches.id, matchId), isNull(matches.settledAt))).returning();
+  const [match] = await tx.update(matches).set({ settledAt: now }).where(and(eq(matches.id, matchId), readyToSettle(now))).returning();
   if (!match) return;
   const rows = await tx
     .select({ userId: matchPlayers.userId, rating: players.rating, score: matchPlayers.score, ms: matchPlayers.ms, finishedAt: matchPlayers.finishedAt })
     .from(matchPlayers)
     .innerJoin(players, eq(players.userId, matchPlayers.userId))
     .where(eq(matchPlayers.matchId, matchId));
-  const entrants: Entrant[] = rows.map(({ finishedAt, ...row }) => ({ ...row, finished: finishedAt !== null }));
+  const present: Entrant[] = rows.map(({ finishedAt, ...row }) => ({ ...row, finished: finishedAt !== null }));
+  const gone: Entrant[] = match.leavers.map((leaver, i) => ({ ...leaver, userId: `left-${i}` }));
+  const entrants = [...present, ...gone];
   // Nobody to beat means no win, and a match nobody finished has no result.
   if (entrants.length < 2 || entrants.every((entrant) => !entrant.finished)) return;
+  if (gone.length) await tx.update(matches).set({ leavers: match.leavers.map((leaver, i) => ({ ...leaver, place: placeOf(gone[i], entrants) })) }).where(eq(matches.id, matchId));
   const changes = match.ranked ? ratingChanges(entrants) : new Map<string, number>();
   const week = weekOf(dayIn("UTC", now));
-  for (const me of entrants) {
+  for (const me of present) {
     const place = placeOf(me, entrants);
     const ratingChange = changes.get(me.userId) ?? null;
     await tx.update(matchPlayers).set({ place, ratingChange }).where(and(eq(matchPlayers.matchId, matchId), eq(matchPlayers.userId, me.userId)));
@@ -752,6 +848,8 @@ export async function joinPod(db: Db, userId: string, code: string, now = new Da
 
 export async function leavePod(db: Conn, userId: string) {
   await db.transaction(async (tx) => {
+    // Locked first, as in joinPod: otherwise someone joining right now could be deleted along with an "empty" pod.
+    await tx.select({ id: pods.id }).from(pods).innerJoin(podMembers, eq(podMembers.podId, pods.id)).where(eq(podMembers.userId, userId)).for("update", { of: pods });
     const [left] = await tx.delete(podMembers).where(eq(podMembers.userId, userId)).returning({ podId: podMembers.podId });
     if (!left) return;
     await tx.delete(storyLines).where(and(eq(storyLines.podId, left.podId), eq(storyLines.userId, userId)));
@@ -779,8 +877,9 @@ export async function getPod(db: Conn, userId: string, now = new Date()) {
   return {
     ...pod,
     streak: podStreak(
-      members.map((member) => ({ joinedDay: member.joinedDay, goalDays: new Set(daysOf(member.userId).filter(met).map((row) => row.day)) })),
-      await todayFor(db, userId, now),
+      members.map((member) => ({
+        joinedDay: member.joinedDay, today: dayIn(member.zone, now), goalDays: new Set(daysOf(member.userId).filter(met).map((row) => row.day)),
+      })),
     ),
     members: members.map((member) => {
       const today = daysOf(member.userId).find((row) => row.day === dayIn(member.zone, now));

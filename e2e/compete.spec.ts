@@ -106,6 +106,30 @@ test("board, card and word games work to the end", async ({ page }) => {
   await expectNoSidewaysScroll(page);
 });
 
+test("doesn't start ranked listening games on a device that can't read Portuguese aloud", async ({ page }) => {
+  await join(page);
+  const ranked = page.getByLabel(/^Ranked/);
+  await expect(ranked).toBeEnabled();
+  await useVoice(page, "pt-BR");
+  await page.reload();
+  await expect(ranked).toBeDisabled();
+  await expect(page.getByText("This device has no voice from Portugal, so ranked play here needs English to Portuguese")).toBeVisible();
+  await page.getByLabel("Language", { exact: true }).selectOption("to_portuguese");
+  await expect(ranked).toBeEnabled();
+  await expectNoSidewaysScroll(page);
+
+  // On your own, a listening question shows its words instead.
+  await page.getByLabel("Language", { exact: true }).selectOption("to_english");
+  await page.getByLabel("Level", { exact: true }).selectOption("sharp");
+  await page.getByLabel("Players").selectOption("1");
+  await button(page, "Play").click();
+  await page.waitForURL("**/compete/match/*");
+  await expect(page.getByText(/^Finish by \w+, \w+ \d+/)).toBeVisible();
+  await button(page, "Start").click();
+  await expect(page.getByText("Read it instead:")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
 test("invites a friend, starts a pod, sets a coin goal, then leaves", async ({ page }) => {
   await page.goto("/compete/pod");
   await expect(page.getByRole("link", { name: "Join the games first" })).toBeVisible();

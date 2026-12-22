@@ -126,21 +126,26 @@ export function splitPot(pledges: readonly PledgeResult[]): Map<string, number> 
 
 export interface PodMemberDays {
   joinedDay: string;
+  /** Today where this member is. */
+  today: string;
   goalDays: ReadonlySet<string>;
 }
-/** Days in a row when everyone who was already in the pod met the goal. Needs two people. */
-export function podStreak(members: readonly PodMemberDays[], today: string): number {
-  const dayCounts = (day: string) => {
-    const present = members.filter((member) => member.joinedDay <= day);
-    return present.length >= 2 && present.every((member) => member.goalDays.has(day));
-  };
-  let day = dayCounts(today) ? today : addDays(today, -1);
-  let length = 0;
-  while (dayCounts(day)) {
+/**
+ * Days in a row when everyone in the pod met the goal. Needs two people. A day stays open until it has
+ * ended for every member, so someone further west doesn't break the streak while they can still practice.
+ * The day a member joins can help the pod but never count against it.
+ */
+export function podStreak(members: readonly PodMemberDays[]): number {
+  if (members.length < 2) return 0;
+  let day = members.map((member) => member.today).sort().at(-1)!;
+  for (let length = 0; ; day = addDays(day, -1)) {
+    const present = members.filter((member) => member.joinedDay < day || (member.joinedDay === day && member.goalDays.has(day)));
+    const missing = present.filter((member) => !member.goalDays.has(day));
+    if (missing.some((member) => member.today > day)) return length;
+    if (missing.length > 0) continue; // still open for them
+    if (present.length < 2) return length;
     length++;
-    day = addDays(day, -1);
   }
-  return length;
 }
-/** Games earn effort by time, at the same rate as reading: 60 points for 10 minutes. */
+/** Games earn effort by playing time, at the same rate as reading: 60 points for 10 minutes. */
 export const playPoints = (ms: number, right: number): number => (right > 0 ? Math.min(30, Math.max(1, Math.round((ms / 60_000) * 6))) : 0);

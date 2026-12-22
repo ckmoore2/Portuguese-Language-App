@@ -25,7 +25,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/compete/b
 
   async function board() {
     const me = learner.id;
-    if (tab === "effort") return <><p className="max-w-prose">Points from every kind of practice since Monday. Practice at home is reported by each person&apos;s browser, so treat this one as friendly.</p><Leaderboard rows={await effortBoard(db, me, week)} unit="points" empty="Nobody has points yet this week. A mission or a game gets you on the board." /></>;
+    if (tab === "effort") return <><p className="max-w-prose">Points from missions, reviews, games and check-ins since Monday. Practice at home is reported by each person&apos;s browser, so treat this one as friendly.</p><Leaderboard rows={await effortBoard(db, me, week)} unit="points" empty="Nobody has points yet this week. A mission or a game gets you on the board." /></>;
     if (tab === "rating") return <><p className="max-w-prose">Everyone starts at 1000. Beating someone rated above you moves it more.</p><Leaderboard rows={await ratingBoard(db, me)} unit="" empty="No ranked matches have finished yet." /></>;
     if (tab === "league") {
       const tier = await rollTier(db, me, week);
@@ -35,7 +35,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/compete/b
     const { directed, title } = GAME_INFO[game];
     return (
       <>
-        <p>Best {title} result since Monday. Ties go to the faster player.</p>
+        <p>Best {title} result since Monday. Ties go to whoever got there first.</p>
         {directed && <nav aria-label="Level" className="flex flex-wrap gap-2">{DIFFICULTIES.map((entry) => <Link key={entry} href={`/compete/boards?board=${game}&level=${entry}`} aria-current={entry === level ? "page" : undefined} className={pill}>{LEVEL_NAMES[entry]}</Link>)}</nav>}
         <Leaderboard rows={await gameBoard(db, me, game, directed ? level : null, new Date(`${week}T00:00:00Z`))} unit={game === "board" ? "stops" : "points"} empty="No results yet this week." />
       </>

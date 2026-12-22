@@ -20,6 +20,8 @@ export interface CompletedRound {
   itemIds: string[];
   /** Null when the round was self-rated, skipped, or turned into a different exercise. */
   score: number | null;
+  /** Spoken, recorded and judged by the learner. Has no score, but it counts as practice. */
+  selfRated?: boolean;
 }
 
 export interface MissionItem {

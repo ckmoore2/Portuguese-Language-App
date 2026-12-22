@@ -25,7 +25,7 @@ A product choice. Portugal lets people consent to online services from [13](http
 
 | Question | Where it stands |
 | --- | --- |
-| What strangers see | A name built from a fixed list, scores and ready-made phrases. Joining is a choice, and `players.listed` takes someone off leaderboards. Leaving deletes the player's rows |
+| What strangers see | A name built from a fixed list, scores and ready-made phrases. Joining is a choice, and `players.listed` takes someone off leaderboards. Leaving deletes the player's rows. Matches shared with others keep a score, time, place and rating in `matches.leavers`, with no name or id, so a loser can't erase the winner's result. **Ask the lawyer whether that counts as anonymous** |
 | Voice check-ins | The clip goes to the speech service and is dropped. Only "checked in" is stored. The transcript is shown once to the speaker |
 | Text between people | Only a pod's story relay. An AI check blocks insults, contact details and private facts before anyone else sees a line. It will miss some |
 | Coins | Earned only by practice. No purchase, sale, transfer, cash-out or prize |

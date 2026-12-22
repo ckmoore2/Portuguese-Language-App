@@ -21,7 +21,7 @@ interface Props {
 
 /** Records one clip and has the server score it. The clip isn't kept anywhere. */
 export function VoiceClip({ matchId, maxSeconds, onDone }: Props) {
-  const [step, setStep] = useState<"idle" | "recording" | "checking">("idle");
+  const [step, setStep] = useState<"idle" | "starting" | "recording" | "checking">("idle");
   const [error, setError] = useState("");
   const session = useRef<Awaited<ReturnType<typeof startRecording>> | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -38,6 +38,7 @@ export function VoiceClip({ matchId, maxSeconds, onDone }: Props) {
 
   async function start() {
     setError("");
+    setStep("starting"); // the button is off while the browser asks for the microphone, so a second tap can't start another recording
     stopSpeaking();
     try {
       const started = await startRecording(() => void finish());
@@ -46,7 +47,9 @@ export function VoiceClip({ matchId, maxSeconds, onDone }: Props) {
       if (maxSeconds) timer.current = window.setTimeout(() => void finish(), maxSeconds * 1000);
       setStep("recording");
     } catch {
-      if (alive.current) setError("The microphone isn't available. Allow it in your browser's site settings.");
+      if (!alive.current) return;
+      setError("The microphone isn't available. Allow it in your browser's site settings.");
+      setStep("idle");
     }
   }
 
@@ -75,7 +78,7 @@ export function VoiceClip({ matchId, maxSeconds, onDone }: Props) {
 
   return (
     <div className="space-y-2">
-      <Button size="lg" variant={step === "recording" ? "destructive" : "default"} disabled={step === "checking"} onClick={() => void (step === "recording" ? finish() : start())}>
+      <Button size="lg" variant={step === "recording" ? "destructive" : "default"} disabled={step === "checking" || step === "starting"} onClick={() => void (step === "recording" ? finish() : start())}>
         {step === "recording" ? <Square aria-hidden /> : <Mic aria-hidden />}
         {step === "recording" ? "Stop recording" : step === "checking" ? "Checking…" : "Record"}
       </Button>

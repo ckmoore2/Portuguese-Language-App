@@ -51,7 +51,7 @@ export default async function PrivacyPage() {
       <section>
         <h2>What other players see</h2>
         <p>Nothing, unless you join the games. Then people you play against see your player name, score, rating changes and any ready-made phrase you send. Leaderboards show your player name and results unless you turn that off. Your pod sees your points for the day, whether you checked in, and your story lines.</p>
-        <p>They never see your real name, email, region, notes or recordings. You can leave the games at any time, and that deletes your player data. Matches are picked by game, settings and rating, nothing else.</p>
+        <p>They never see your real name, email, region, notes or recordings. You can leave the games at any time, and that deletes your player data. Matches you shared with others keep your score and rating with no name or account attached, so their results still stand. The same happens if you delete your account. Matches are picked by game, settings and rating, nothing else.</p>
       </section>
       <section>
         <h2>Who else handles your data</h2>

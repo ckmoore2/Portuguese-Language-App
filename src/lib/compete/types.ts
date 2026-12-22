@@ -29,6 +29,18 @@ export const DIRECTION_LABELS: Record<MatchDirection, string> = {
   both: "Both ways", to_english: "Portuguese to English", to_portuguese: "English to Portuguese",
 };
 
+/** Whether a match can ask the player to understand speech, which needs a voice from Portugal. */
+export const hasListening = (game: GameId, direction: MatchDirection): boolean => game === "board" || (game === "sprint" && direction !== "to_portuguese");
+
+/** What stays in a match when a player leaves the games: a result with no name or id, so the others' results still stand. */
+export interface Leaver {
+  rating: number;
+  score: number;
+  ms: number;
+  finished: boolean;
+  place: number | null;
+}
+
 export type Action =
   | { type: "answer"; value: string }
   | { type: "step"; steps: 1 | 2 | 3 }

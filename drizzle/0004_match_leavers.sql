@@ -1,0 +1,1 @@
+ALTER TABLE "matches" ADD COLUMN "leavers" jsonb DEFAULT '[]'::jsonb NOT NULL;

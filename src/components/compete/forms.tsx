@@ -6,12 +6,13 @@ import {
   changeListed, joinGames, joinPodWithCode, joinWithCode, leaveGames, quitPod, startMatch, startPledge, startPod, writeStoryLine, type MatchInput,
 } from "@/app/compete/actions";
 import { SELECT } from "@/components/compete/parts";
+import { useCanHear } from "@/components/compete/useCanHear";
 import { VoiceClip } from "@/components/compete/VoiceClip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PLEDGE_DAYS, STAKES } from "@/lib/compete/rules";
-import { DIFFICULTY_LABELS, DIRECTION_LABELS, GAME_INFO, GAMES, RANKED_GAME, SIZES, type GameId } from "@/lib/compete/types";
+import { DIFFICULTY_LABELS, DIRECTION_LABELS, GAME_INFO, GAMES, hasListening, RANKED_GAME, SIZES, type GameId } from "@/lib/compete/types";
 
 const CHECKBOX = "flex items-start gap-3 [&>input]:mt-1 [&>input]:size-5 [&>input]:shrink-0 [&>input]:accent-kiosk";
 const FIELD = "h-11 bg-card text-base md:text-base";
@@ -42,14 +43,18 @@ export function JoinForm({ names }: { names: string[] }) {
 
 const SIZE_LABEL = (size: number) => (size === 1 ? "On my own" : size === 2 ? "1 on 1" : `Group of ${size}`);
 
-export function MatchForm({ speech }: { speech: boolean }) {
+export function MatchForm({ speech, serverVoice }: { speech: boolean; serverVoice: boolean }) {
   const [form, setForm] = useState<MatchInput>({ game: "sprint", difficulty: "starter", direction: "both", size: 2, ranked: false, withFriends: false });
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   const set = (change: Partial<MatchInput>) => setForm((old) => ({ ...old, ...change }));
   const canRank = form.game === RANKED_GAME && form.size > 1 && !form.withFriends;
+  const canHear = useCanHear(serverVoice);
+  /** Listening questions you can't hear are guesses, so they shouldn't move a rating. */
+  const mustHear = canRank && canHear !== true && hasListening(form.game, form.direction);
+  const ranked = canRank && !mustHear && form.ranked;
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); start(async () => setMessage((await startMatch({ ...form, ranked: canRank && form.ranked })).message)); }}>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); start(async () => setMessage((await startMatch({ ...form, ranked })).message)); }}>
       <fieldset>
         <legend className="mb-3 font-semibold">Game</legend>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -83,7 +88,7 @@ export function MatchForm({ speech }: { speech: boolean }) {
         )}
       </div>
       {form.size > 1 && <label className={CHECKBOX}><input type="checkbox" checked={form.withFriends} onChange={(e) => set({ withFriends: e.target.checked })} /><span>Only friends I invite. You&apos;ll get a code to share.</span></label>}
-      {canRank && <label className={CHECKBOX}><input type="checkbox" checked={form.ranked} onChange={(e) => set({ ranked: e.target.checked })} /><span>Ranked. The result changes your rating and earns league points.</span></label>}
+      {canRank && <label className={CHECKBOX}><input type="checkbox" checked={ranked} disabled={mustHear} onChange={(e) => set({ ranked: e.target.checked })} /><span>Ranked. The result changes your rating and earns league points.{mustHear && canHear === false && " This device has no voice from Portugal, so ranked play here needs English to Portuguese, which has no listening questions."}</span></label>}
       <Button size="lg" type="submit" disabled={pending}>{pending ? "Finding a match…" : form.size === 1 ? "Play" : form.withFriends ? "Create the match" : "Find a match"}</Button>
       <Note state={{ message }} />
     </form>
@@ -157,7 +162,7 @@ export function PlayerSettings({ listed }: { listed: boolean }) {
   return (
     <div className="space-y-4">
       <label className={CHECKBOX}><input type="checkbox" defaultChecked={listed} disabled={pending} onChange={(e) => { const on = e.target.checked; start(() => changeListed(on)); }} /><span>Show me on leaderboards</span></label>
-      <Confirm summary="Leave the games" button="Leave and delete my results" action={leaveGames}>This deletes your player name, rating, league points, match results and pod place. Your practice, badges and coins stay.</Confirm>
+      <Confirm summary="Leave the games" button="Leave and delete my results" action={leaveGames}>This deletes your player name, rating, league points, match results and pod place. Matches you shared keep your score and rating with no name, so other players still get their result, and an unfinished one counts as a loss. Your practice, badges and coins stay.</Confirm>
     </div>
   );
 }

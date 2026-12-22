@@ -6,7 +6,9 @@ import { DailyVisit } from "@/components/compete/DailyVisit";
 import { JoinForm, MatchCodeForm, MatchForm, PlayerSettings } from "@/components/compete/forms";
 import { DailyMeter } from "@/components/compete/parts";
 import { isSpeechScored } from "@/lib/audio/stt";
+import { hasServerVoice } from "@/lib/audio/tts";
 import { suggestNames } from "@/lib/compete/names";
+import { closingTime } from "@/lib/compete/present";
 import { TIERS } from "@/lib/compete/rules";
 import { GAME_INFO } from "@/lib/compete/types";
 import { dailySummary, getPlayer, myMatches, settleMatches } from "@/lib/db/repo";
@@ -38,12 +40,12 @@ export default async function CompetePage() {
         <DailyVisit />
         <p>You&apos;re <strong lang="pt-PT">{player.name}</strong>. Rating {player.rating}, {TIERS[player.tier]} league.</p>
         <DailyMeter points={today.points} streak={today.streak} />
-        <details className="max-w-prose"><summary className="cursor-pointer underline">How points work</summary><p className="mt-2">Every kind of practice earns points at the same rate: about 5 minutes of speaking, 10 minutes of reading and listening, or 15 typed words all come to roughly 60. Games count too. One day tops out at 300.</p></details>
+        <details className="max-w-prose"><summary className="cursor-pointer underline">How points work</summary><p className="mt-2">Missions, word reviews, games and voice check-ins all earn points. About 5 minutes of speaking, 10 minutes of reading and listening, or 15 typed words come to roughly 60. Speaking counts when you rate yourself too, but not when you skip it. Lessons, stories and tutor chats don&apos;t earn points. One day tops out at 300.</p></details>
       </section>
       <section className="space-y-5">
         <h2>Start a match</h2>
         {isLocalMode() && <p className="max-w-prose border-l-4 border-sun bg-card px-4 py-3">This copy of the app has one built-in learner, so nobody can join your matches. Choose “On my own” to try the games.</p>}
-        <MatchForm speech={isSpeechScored()} />
+        <MatchForm speech={isSpeechScored()} serverVoice={hasServerVoice()} />
         <MatchCodeForm />
       </section>
       <section className="space-y-4">
@@ -55,7 +57,7 @@ export default async function CompetePage() {
                 <Link href={`/compete/match/${game.id}`} className="font-semibold underline underline-offset-4">{GAME_INFO[game.game].title}</Link>
                 <span>{game.size === 1 ? "On your own" : `${game.joined} of ${game.size} players`}{game.ranked && ", ranked"}</span>
                 <span className="text-muted-foreground">
-                  {!game.finishedAt ? (game.settledAt ? "Not played" : "Your turn") : `${game.score} points`}
+                  {!game.finishedAt ? (game.settledAt ? (game.started ? "Not finished" : "Not played") : `Your turn, until ${closingTime(game.closesAt, learner.timeZone)}`) : `${game.score} points`}
                   {game.finishedAt && game.size > 1 && (game.place ? `, place ${game.place}` : game.settledAt ? ", nobody joined" : ", waiting")}
                 </span>
               </li>

@@ -33,6 +33,11 @@ export interface PlayState {
   tried: string[];
   /** Speaking only: total recording time. */
   spokenMs: number;
+  /** When the last right answer came in. Breaks ties in timed quizzes. */
+  rightAt: number | null;
+  /** When the last move that counted came in, and the playing time so far with long pauses cut short. */
+  movedAt: number;
+  activeMs: number;
 }
 /** Only the server creates a speech move, after scoring the recording itself. */
 export type Move = Action | { type: "speech"; turn: number; score: number; ms: number };
@@ -47,6 +52,8 @@ export const WORD_TRIES = 6;
 export const HANGMAN_MISSES = 7;
 /** Allowance for a slow connection. */
 const GRACE_MS = 1500;
+/** A pause longer than this earns nothing extra, so leaving a game open isn't practice. */
+export const MAX_PAUSE_MS = 15_000;
 const BONUS_MS = 8000;
 const BONUS = 5;
 
@@ -56,6 +63,7 @@ export function startPlay(game: GameId, seed: number, settings: MatchSettings, n
   const state: PlayState = {
     game, seed, settings, startedAt: now, finishedAt: null, askedAt: now, turn: 0, score: 0, right: 0, question: null, feedback: null,
     recalls: [], position: 0, steps: null, matched: [], open: null, missed: [], tried: [], spokenMs: 0,
+    rightAt: null, movedAt: now, activeMs: 0,
   };
   return { ...state, question: nextQuestion(state) };
 }
@@ -71,6 +79,15 @@ const speedBonus = (ms: number) => Math.max(0, Math.round(BONUS * (1 - ms / BONU
 
 /** Returns the same object when the move doesn't apply, for example a second tap on one answer. */
 export function play(state: PlayState, move: Move, now: number): PlayState {
+  const next = applyMove(state, move, now);
+  if (next === state) return state;
+  // Games saved before these fields existed don't have them.
+  // Running out of time isn't practice, so it adds nothing.
+  const pause = move.type === "tick" ? 0 : Math.max(0, now - (state.movedAt ?? state.startedAt));
+  return { ...next, movedAt: now, activeMs: (state.activeMs ?? 0) + Math.min(pause, MAX_PAUSE_MS) };
+}
+
+function applyMove(state: PlayState, move: Move, now: number): PlayState {
   if (state.finishedAt !== null) return state;
   switch (state.game) {
     case "sprint":
@@ -105,8 +122,9 @@ function playQuiz(state: PlayState, move: Move, now: number): PlayState {
   const late = !sprint && now >= state.askedAt + TRIVIA_MS + (move.type === "tick" ? 0 : GRACE_MS);
   if (!state.question || (move.type !== "answer" && !late)) return state;
   const graded = grade(state, state.question, move.type === "answer" && !late ? move.value : null);
-  const points = graded.right > state.right ? 10 + speedBonus(now - state.askedAt) : 0;
-  const next = { ...graded, score: state.score + points, askedAt: now };
+  const right = graded.right > state.right;
+  const points = right ? 10 + speedBonus(now - state.askedAt) : 0;
+  const next = { ...graded, score: state.score + points, askedAt: now, rightAt: right ? now : state.rightAt };
   const question = nextQuestion(next);
   return question ? { ...next, question } : finish(next, now);
 }
@@ -190,9 +208,15 @@ function playShadow(state: PlayState, move: Move, now: number): PlayState {
   return turn >= shadowLines(state.seed).length ? finish(next, now) : next;
 }
 
-/** Tie-break time. Speaking counts only the recordings, so listening first costs nothing. */
-export const playMs = (state: PlayState): number =>
-  state.game === "shadow" ? state.spokenMs : (state.finishedAt ?? state.startedAt) - state.startedAt;
+/**
+ * Tie-break time. Every sprint lasts 60 seconds, so there it's the time of the last right answer.
+ * Speaking counts only the recordings, so listening first costs nothing.
+ */
+export function playMs(state: PlayState): number {
+  if (state.game === "shadow") return state.spokenMs;
+  const end = state.game === "sprint" ? (state.rightAt ?? state.finishedAt) : state.finishedAt;
+  return (end ?? state.startedAt) - state.startedAt;
+}
 
 export function viewOf(state: PlayState, now: number): PlayView {
   const done = state.finishedAt !== null;

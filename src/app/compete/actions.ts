@@ -134,6 +134,7 @@ export async function sayInMatch(matchId: string, phrase: string): Promise<Match
   const { db, userId } = await requirePlayer();
   const id = z.uuid().parse(matchId);
   await sayPhrase(db, userId, id, z.enum(PHRASES.map((entry) => entry.id)).parse(phrase));
+  await settleMatches(db); // the match may have closed while the page was open
   const match = await getMatch(db, userId, id);
   return match && presentMatch(match);
 }

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { presentMatch } from "@/lib/compete/present";
 import { DAY_MS } from "@/lib/compete/rules";
@@ -9,7 +9,7 @@ import {
   getPod, getStory, joinMatchByCode, joinPlay, joinPod, leagueBoard, leavePlay, leavePod, makePledge, moveInMatch, myMatches, myPledge, ratingBoard, recordVisit,
   recordVoiceCheckIn, rollTier, saveOnboarding, setListed, settleMatches, settlePledges, type MatchRequest,
 } from "@/lib/db/repo";
-import { players } from "@/lib/db/schema";
+import { matches, players } from "@/lib/db/schema";
 
 const id = (letter: string) => `00000000-0000-4000-8000-00000000000${letter}`;
 const [ANA, BEN, CAM, DEE] = ["a", "b", "c", "d"].map(id);
@@ -197,5 +197,94 @@ describe("study pods", () => {
     expect((await badgeProgress(db, BEN)).some((badge) => badge.earnedAt)).toBe(true);
     await deleteLearner(db, BEN);
     expect(await exportLearner(db, BEN)).toMatchObject({ profile: null, activity: [], badges: [], player: null, games: [], coinGoals: [] });
+  });
+});
+
+// Last, because these matches change ratings and league points.
+describe("matches that don't end neatly", () => {
+  /** Two fresh ranked players at 1000, in one match. */
+  const pair = async (one: string, two: string, difficulty: MatchSettings["difficulty"], at = MONDAY) => {
+    await db.update(players).set({ rating: 1000 }).where(inArray(players.userId, [one, two]));
+    const request = { ...ranked, settings: { difficulty, direction: "to_portuguese" as const } };
+    const matchId = await findMatch(db, one, request, at);
+    expect(await findMatch(db, two, request, at)).toBe(matchId);
+    return matchId;
+  };
+  const rightAnswers = async (user: string, matchId: string, right: number, at = MONDAY) => {
+    let state = await moveInMatch(db, user, matchId, "start", at);
+    for (let i = 0; i < right; i++) state = await moveInMatch(db, user, matchId, { type: "answer", value: state!.question!.answer }, new Date(at.getTime() + (i + 1) * 1000));
+  };
+
+  it("keeps the score of a player who closed the tab before the clock ran out", async () => {
+    const matchId = await pair(CAM, DEE, "starter");
+    await rightAnswers(CAM, matchId, 6); // and no last move from the browser
+    await settleMatches(db, later(63_000));
+    expect((await getMatch(db, CAM, matchId))!.entrants[0].finished).toBe(false); // a late answer may still be on its way
+    await sprint(DEE, matchId, 1);
+    await settleMatches(db, later(70_000));
+    const { match, entrants } = (await getMatch(db, CAM, matchId))!;
+    expect(match.settledAt).not.toBeNull(); // and nobody waits a day for it
+    expect(entrants).toMatchObject([{ isMe: true, finished: true, place: 1, ratingChange: 16, ms: 6000 }, { place: 2, ratingChange: -16 }]);
+  });
+
+  it("calls a tie a draw, and not a win", async () => {
+    const wins = async () => (await badgeProgress(db, CAM)).find((badge) => badge.stat === "wins" && badge.need > 1)!.at;
+    const before = await wins();
+    const matchId = await pair(CAM, DEE, "steady");
+    await sprint(CAM, matchId, 3);
+    await sprint(DEE, matchId, 3);
+    const view = presentMatch((await getMatch(db, CAM, matchId))!);
+    expect([view.drawn, ...view.entrants.map((entrant) => entrant.place)]).toEqual([true, 1, 1]);
+    expect(await wins()).toBe(before);
+  });
+
+  it("gives someone who joins late time to play", async () => {
+    const request = { ...ranked, settings: { difficulty: "sharp" as const, direction: "to_english" as const } };
+    const matchId = await findMatch(db, CAM, request, MONDAY);
+    expect(await findMatch(db, DEE, request, later(23.8 * 3_600_000))).toBe(matchId);
+    await settleMatches(db, later(24.1 * 3_600_000));
+    const { match } = (await getMatch(db, DEE, matchId))!;
+    expect([match.settledAt, match.closesAt.getTime()]).toEqual([null, later(35.8 * 3_600_000).getTime()]);
+    const start = later(35.79 * 3_600_000); // seconds before it closes
+    await sprint(DEE, matchId, 2, start);
+    expect((await getMatch(db, DEE, matchId))!.entrants[1].finished).toBe(true);
+    await settleMatches(db, later(37 * 3_600_000));
+  });
+
+  it("still gives the win when the other player leaves the games", async () => {
+    const FAY = id("f");
+    await saveOnboarding(db, FAY, { region: "porto", cefr: "A0", timeline: "exploring", style: "examples", goalFacts: [] });
+    await joinPlay(db, FAY, "Sardinha Azul 105", true, MONDAY);
+    const matchId = await pair(CAM, FAY, "sharp");
+    await sprint(CAM, matchId, 4);
+    await leavePlay(db, FAY, MONDAY);
+    await settleMatches(db, later(120_000));
+    const detail = (await getMatch(db, CAM, matchId))!;
+    expect(detail.entrants).toMatchObject([{ isMe: true, place: 1, ratingChange: 16 }]);
+    expect(detail.match.leavers).toEqual([{ rating: 1000, score: 0, ms: 0, finished: false, place: 2 }]);
+    expect((await myMatches(db, CAM)).find((row) => row.id === matchId)).toMatchObject({ joined: 2, size: 2, place: 1 });
+    const view = presentMatch(detail);
+    expect([view.left, view.drawn, view.over]).toEqual([1, false, true]);
+    expect(JSON.stringify(view)).not.toMatch(/Sardinha|leavers/);
+
+    // Leaving after the result doesn't change it, and an erased learner leaves nothing that names them.
+    await joinPlay(db, FAY, "Sardinha Azul 105", true, MONDAY);
+    const second = await pair(CAM, FAY, "sharp");
+    await sprint(CAM, second, 1);
+    await sprint(FAY, second, 4);
+    await deleteLearner(db, FAY);
+    const after = (await getMatch(db, CAM, second))!;
+    expect([after.entrants[0].place, after.match.leavers[0].place]).toEqual([2, 1]);
+    expect(JSON.stringify(after)).not.toContain(FAY);
+  });
+
+  it("deletes a match when its only player leaves", async () => {
+    const FAY = id("f");
+    await saveOnboarding(db, FAY, { region: "porto", cefr: "A0", timeline: "exploring", style: "examples", goalFacts: [] });
+    await joinPlay(db, FAY, "Sardinha Azul 105", true, MONDAY);
+    const matchId = await findMatch(db, FAY, { ...ranked, game: "hangman", ranked: false }, MONDAY);
+    await leavePlay(db, FAY, MONDAY);
+    expect(await db.select().from(matches).where(eq(matches.id, matchId))).toEqual([]);
+    await deleteLearner(db, FAY);
   });
 });

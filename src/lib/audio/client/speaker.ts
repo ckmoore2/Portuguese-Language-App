@@ -73,6 +73,11 @@ async function portugalVoice(): Promise<SpeechSynthesisVoice | undefined> {
   return find();
 }
 
+/** Whether Portuguese can be read aloud here, by the server or by a voice from Portugal on this device. */
+export async function canSpeak(serverVoice: boolean): Promise<boolean> {
+  return serverVoice || (typeof speechSynthesis !== "undefined" && Boolean(await portugalVoice()));
+}
+
 async function speakOnDevice(text: string, rate: SpeechRate, replaced: () => boolean): Promise<SpeakOutcome> {
   if (typeof speechSynthesis === "undefined") return "no_voice";
   const voice = await portugalVoice();

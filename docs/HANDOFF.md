@@ -15,7 +15,7 @@ The translator has not been run with a real AI model, and login has not been run
 - Leaderboards: all practice on one scale, league, rating, and one per game
 - Daily points and streaks, 16 badges, study pods with a shared streak, voice check-ins and a story relay, and coin goals
 - The tutor page now also has an app assistant and 20 Questions
-- Database: ten new tables in `drizzle/0003_compete.sql`
+- Database: ten new tables in `drizzle/0003_compete.sql`, and `matches.leavers` in `drizzle/0004_match_leavers.sql`
 
 How it stays fair: the server picks questions, keeps time and scores every game. The browser never gets an answer early. Everyone in a match gets the same questions, and people don't need to be online together.
 
@@ -30,7 +30,9 @@ How it stays fair: the server picks questions, keeps time and scores every game.
 Not checked: two real people playing over the internet, live speech scoring, the assistant, 20 Questions and the story check with a real AI model. No native speaker has reviewed the phrases, daily questions or tongue twisters.
 
 Known gaps:
-- **All practice** counts results reported by the browser (capped at 300 points a day), so a determined person can inflate it. Matches can't be inflated that way.
+- **All practice** counts results reported by the browser (capped at 300 points a day), so a determined person can inflate it. Matches are scored on the server, and pauses over 15 seconds earn nothing extra.
+- Someone who leaves the games and rejoins starts again at a rating of 1000. Their open matches count as losses, so the other player still gets the win.
+- Ranked listening questions need a voice from Portugal. The app won't start one on a device without it, but someone can still open a ranked match there after a warning.
 - Someone with two accounts could see a match's questions on one and play on the other.
 - Results settle when someone opens a page, because there's no scheduled job. Nothing is lost, but a quiet day settles late.
 - Pods have no report or remove-member button.
@@ -46,9 +48,9 @@ Known gaps:
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-208 automated tests, typecheck, lint and production build pass.
+217 automated tests, typecheck, lint and production build pass.
 
-56 Playwright tests (28 at phone width, 28 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all eight missions, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+58 Playwright tests (29 at phone width, 29 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all eight missions, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 

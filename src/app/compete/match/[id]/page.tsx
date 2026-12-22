@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { MatchPlay } from "@/components/compete/MatchPlay";
+import { hasServerVoice } from "@/lib/audio/tts";
 import { presentMatch } from "@/lib/compete/present";
 import { DIFFICULTY_LABELS, DIRECTION_LABELS, GAME_INFO } from "@/lib/compete/types";
 import { getMatch, settleMatches } from "@/lib/db/repo";
@@ -25,7 +26,7 @@ export default async function MatchPage({ params }: PageProps<"/compete/match/[i
         <p className="max-w-prose">{info.how}</p>
         <p className="text-muted-foreground">{match.size === 1 ? "On your own" : match.size === 2 ? "1 on 1" : `Group of ${match.size}`}{match.ranked && ", ranked"}{info.directed && `. ${DIFFICULTY_LABELS[match.settings.difficulty]}. ${DIRECTION_LABELS[match.settings.direction]}`}</p>
       </header>
-      <MatchPlay initial={match} />
+      <MatchPlay initial={match} serverVoice={hasServerVoice()} />
     </div>
   );
 }

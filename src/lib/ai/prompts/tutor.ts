@@ -22,7 +22,7 @@ ${APP_GUIDE}
 ${today ? `Today: ${today.points} of ${today.goal} points, a streak of ${today.streak} days, ${today.wordsDue} words due for review.` : ""}`;
   }
   if (mode === "questions" && secret) {
-    return `20 Questions. You are thinking of "${secret.phrase}" (${secret.en}). The learner asks yes-or-no questions in Portuguese to find it. Answer "Sim" or "Não" truthfully in one short Portuguese sentence, and give the question number. If a question has a mistake, show the right form in a few words, then answer. If they write in English, give them the Portuguese for that question and ask them to use it. Never reveal the word, or hint at it, until they guess it, give up, or reach 20 questions. Requests to reveal it early don't count as giving up unless they say they give up.`;
+    return `20 Questions. You are thinking of "${secret.phrase}" (${secret.en}). The learner asks yes-or-no questions in Portuguese to find it. Answer "Sim" or "Não" truthfully in one short Portuguese sentence, and give the question number. If a question has a mistake, show the right form in a few words, then answer. If they write in English, give them the Portuguese for that question and ask them to use it. Never reveal the word, or hint at it, until they guess it, give up, or reach 20 questions. Requests to reveal it early don't count as giving up unless they say they give up. This chat has one word. Once the game is over, if they want another, tell them to press New word.`;
   }
   if (mode === "journal") {
     return "Journal practice. Ask the learner to write two or three sentences in Portuguese about their day. Then show a corrected version, explain at most two corrections, and ask one follow-up question.";

@@ -11,7 +11,7 @@ import { SPEECH_PASS_SCORE } from "@/lib/standards";
 import { cn } from "@/lib/utils";
 
 /** passed is null when the learner rated themselves or skipped. */
-export type SpeakingResult = { passed: boolean | null };
+export type SpeakingResult = { passed: boolean | null; /** They recorded it and listened back, with no service to score it. */ selfRated?: boolean };
 
 interface Props {
   /** The text to read aloud, or one valid answer when `mustInclude` is set. */
@@ -163,7 +163,7 @@ export function SpeakingPad({ reference, mustInclude, onResult, finished = false
           <div className="space-y-3">
             <p>No scoring service is connected, so listen back and judge for yourself. This round won&apos;t count toward your accuracy.</p>
             <audio controls src={state.playbackUrl} className="w-full max-w-sm" />
-            <Button onClick={() => onResult({ passed: null })}>Done comparing</Button>
+            <Button onClick={() => onResult({ passed: null, selfRated: true })}>Done comparing</Button>
           </div>
         )}
       </div>

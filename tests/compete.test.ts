@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BOARD_TURNS, HANGMAN_MISSES, markGuess, PAIRS, play, playMs, SPRINT_MS, startPlay, TRIVIA_MS, TRIVIA_TURNS, viewOf, type PlayState } from "@/lib/compete/engine";
+import { BOARD_TURNS, HANGMAN_MISSES, markGuess, MAX_PAUSE_MS, PAIRS, play, playMs, SPRINT_MS, startPlay, TRIVIA_MS, TRIVIA_TURNS, viewOf, type PlayState } from "@/lib/compete/engine";
 import { isPublicName, suggestNames } from "@/lib/compete/names";
-import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, triviaQuestion, wordQuestion } from "@/lib/compete/questions";
+import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, questionsWord, triviaQuestion, wordQuestion } from "@/lib/compete/questions";
 import {
-  addDays, compareEntrants, dayIn, leaguePoints, longestStreak, nextTier, placeOf, podStreak, POINTS, ratingChanges, splitPot, streak, weekOf, type Entrant,
+  addDays, compareEntrants, dayIn, leaguePoints, longestStreak, nextTier, placeOf, playPoints, podStreak, POINTS, ratingChanges, splitPot, streak, weekOf, type Entrant,
 } from "@/lib/compete/rules";
 import { PROMPTS, shadowLines, TWISTERS } from "@/lib/compete/shadow";
 import { DIFFICULTIES, DIRECTIONS, PHRASES, type GameId, type MatchSettings } from "@/lib/compete/types";
@@ -37,11 +37,26 @@ describe("points, streaks and leagues", () => {
     expect(longestStreak(days)).toBe(2);
   });
   it("counts a pod day only when everyone who had joined met the goal", () => {
-    const ana = { joinedDay: "2026-12-01", goalDays: new Set(["2026-12-19", "2026-12-20", "2026-12-21"]) };
-    const ben = { joinedDay: "2026-12-20", goalDays: new Set(["2026-12-20", "2026-12-21"]) };
-    expect(podStreak([ana, ben], "2026-12-21")).toBe(2);
-    expect(podStreak([ana], "2026-12-21")).toBe(0);
-    expect(podStreak([ana, { ...ben, goalDays: new Set() }], "2026-12-21")).toBe(0);
+    const ana = { joinedDay: "2026-12-01", today: "2026-12-21", goalDays: new Set(["2026-12-19", "2026-12-20", "2026-12-21"]) };
+    const ben = { joinedDay: "2026-12-20", today: "2026-12-21", goalDays: new Set(["2026-12-20", "2026-12-21"]) };
+    expect(podStreak([ana, ben])).toBe(2);
+    expect(podStreak([ana])).toBe(0);
+    expect(podStreak([ana, { ...ben, goalDays: new Set() }])).toBe(0);
+  });
+  const run = (from: number, to: number) => new Set(Array.from({ length: to - from + 1 }, (_, i) => addDays("2026-12-01", from + i - 1)));
+  it("keeps a pod day open until it has ended for every member", () => {
+    const lisbon = { joinedDay: "2026-12-01", today: "2026-12-22", goalDays: run(1, 21) };
+    const la = { joinedDay: "2026-12-01", today: "2026-12-21", goalDays: run(1, 20) };
+    expect(podStreak([lisbon, la])).toBe(20); // 1 a.m. in Lisbon, still the 21st in Los Angeles
+    expect(podStreak([lisbon, { ...la, goalDays: run(1, 21) }])).toBe(21);
+    expect(podStreak([lisbon, { ...la, today: "2026-12-22" }])).toBe(0); // the 21st is over there too, and was missed
+  });
+  it("doesn't hold a new member to the day they joined", () => {
+    const pair = { joinedDay: "2026-12-01", today: "2026-12-22", goalDays: run(1, 21) };
+    const late = { joinedDay: "2026-12-20", today: "2026-12-22", goalDays: run(21, 21) };
+    expect(podStreak([pair, pair, late])).toBe(21);
+    expect(podStreak([pair, pair, { ...late, goalDays: new Set<string>() }])).toBe(0); // the day after does count
+    expect(podStreak([pair, late])).toBe(1); // two people need to be there
   });
   const player = (userId: string, rating: number, score: number, ms = 1000, finished = true): Entrant => ({ userId, rating, score, ms, finished });
   it("moves ratings by the upset, breaks ties on time, and ranks no-shows last", () => {
@@ -71,6 +86,8 @@ describe("questions", () => {
       for (let turn = 0; turn < 90; turn++) {
         const question = wordQuestion(turn * 31, turn, kinds, 6);
         expect(isRight(question, question.answer), question.answer).toBe(true);
+        // The browser sees option ids, so they must say nothing about the item.
+        expect(question.options.map((option) => option.id)).toEqual(question.options.map((_, i) => String(i)));
         const labels = question.options.map((option) => option.label);
         expect(new Set(labels).size, labels.join(", ")).toBe(labels.length);
         if (question.kind === "unscramble") expect([...question.tiles].sort()).toEqual(question.answer.split(" ").sort());
@@ -81,6 +98,10 @@ describe("questions", () => {
     const kinds = kindsFor(EASY);
     expect(wordQuestion(5, 3, kinds, 4)).toEqual(wordQuestion(5, 3, kinds, 4));
     expect(new Set(Array.from({ length: 40 }, (_, turn) => wordQuestion(5, turn, kinds, 4).itemId)).size).toBe(40);
+  });
+  it("gives 20 Questions a different word each round", () => {
+    const words = Array.from({ length: 20 }, (_, i) => questionsWord(900_000 + i).id);
+    expect(new Set(words).size).toBe(20);
   });
   it("ties every trivia question to a sourced fact", () => {
     for (const entry of TRIVIA) {
@@ -124,6 +145,20 @@ describe("games", () => {
     const late = play(fast, { type: "answer", value: answer(fast) }, T0 + SPRINT_MS + 5000);
     expect([late.score, late.finishedAt]).toEqual([15, T0 + SPRINT_MS]);
     expect(play(late, { type: "answer", value: "x" }, T0)).toBe(late);
+    expect(playMs(late)).toBe(500); // ties go to whoever got their last right answer first
+  });
+  it("earns points for playing, not for leaving a game open", () => {
+    let state = start("hangman");
+    let now = T0;
+    for (const letter of new Set(normalize(hiddenPhrase(7).label).replace(/[^a-z]/g, ""))) state = play(state, { type: "letter", letter }, (now += 1000));
+    const quick = state.activeMs;
+    expect([state.score, quick]).toEqual([100, now - T0]);
+    state = start("hangman");
+    now = T0 + 5 * 60_000;
+    for (const letter of new Set(normalize(hiddenPhrase(7).label).replace(/[^a-z]/g, ""))) state = play(state, { type: "letter", letter }, (now += 1000));
+    expect(state.activeMs).toBe(quick - 1000 + MAX_PAUSE_MS);
+    expect(playPoints(state.activeMs, state.right)).toBeLessThan(5);
+    expect(play(start("trivia"), { type: "tick" }, T0 + TRIVIA_MS).activeMs).toBe(0);
   });
   it("trivia: ends after ten, and running out of time is a miss", () => {
     let state = start("trivia");
