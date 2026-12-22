@@ -4,6 +4,7 @@ import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { isLocalMode } from "@/lib/config";
 import * as schema from "./schema";
+import { encryptedUrl } from "./url";
 
 export type Db = PostgresJsDatabase<typeof schema>;
 
@@ -21,7 +22,7 @@ async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
     // prepare:false is required by Supabase's transaction-mode pooler.
-    return drizzle(postgres(url, { prepare: false, max: 5 }), { schema });
+    return drizzle(postgres(encryptedUrl(url), { prepare: false, max: 5 }), { schema });
   }
   if (!isLocalMode()) throw new Error("DATABASE_URL is not set. See README, “Connect Supabase”.");
   // Browser tests set RUMO_DATA_DIR so they never touch your own practice data.

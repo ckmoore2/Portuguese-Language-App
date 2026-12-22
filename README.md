@@ -20,7 +20,7 @@ Open http://localhost:3000. With no keys you get a built-in learner, a local dat
 
 ## Connect Supabase
 1. Create a project. Set `DATABASE_URL` (transaction pooler), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL`.
-2. Apply the schema. Drizzle doesn't read `.env.local`, so pass the URL: `DATABASE_URL='…' npm run db:migrate`
+2. Apply the schema. Drizzle doesn't read `.env.local`, so pass the URL: `DATABASE_URL='…' npm run db:migrate`. Use the session pooler address (port 5432) here, or the direct one if your network has IPv6.
 3. In Supabase, under authentication URL settings, allow `<your site>/auth/callback` and `<your site>/auth/callback?next=reset`.
 4. Under the email provider, keep email confirmation on, set the minimum password length to 12, and turn on leaked password protection and the current-password check for password changes.
 5. Set `SUPABASE_SECRET_KEY` so people can delete their accounts. It can do anything in the project, so keep it on the server.
@@ -28,6 +28,6 @@ Open http://localhost:3000. With no keys you get a built-in learner, a local dat
 
 Read `docs/COMPLIANCE.md` before opening sign-ups.
 
-`DATABASE_URL` bypasses row level security. Keep it on the server.
+`DATABASE_URL` bypasses row level security. Keep it on the server. The app and migrations always encrypt the connection and refuse a server that can't. To also check the server's identity, see `src/lib/db/url.ts`.
 
 See `docs/HANDOFF.md` for what has and hasn't been tested.
