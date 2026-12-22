@@ -7,10 +7,8 @@ import { startRecording, type Recording } from "@/lib/audio/client/recorder";
 import { stopSpeaking } from "@/lib/audio/client/speaker";
 import type { SpeechAssessment } from "@/lib/audio/types";
 import { transcriptContains } from "@/lib/language/ptpt";
+import { SPEECH_PASS_SCORE } from "@/lib/standards";
 import { cn } from "@/lib/utils";
-
-/** Starting point, not a researched cutoff. Tune it once you have recordings from real learners. */
-const PASS_SCORE = 65;
 
 /** passed is null when the learner rated themselves or skipped. */
 export type SpeakingResult = { passed: boolean | null };
@@ -109,7 +107,7 @@ export function SpeakingPad({ reference, mustInclude, onResult, finished = false
 
     if (body.assessment) {
       setState({ step: "scored", assessment: body.assessment });
-      onResult({ passed: body.assessment.score >= PASS_SCORE });
+      onResult({ passed: body.assessment.score >= SPEECH_PASS_SCORE });
     } else if (mustInclude) {
       const transcript = body.transcript ?? "";
       const missing = mustInclude.filter((phrase) => !transcriptContains(transcript, phrase));

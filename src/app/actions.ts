@@ -13,6 +13,7 @@ import {
 import { CEFR_LEVELS, missionTypeSchema, regionSchema, STYLES, TIMELINES } from "@/lib/domain";
 import { accuracy, isSpoken } from "@/lib/game/engine";
 import { ACTIVITY_KINDS } from "@/lib/game/types";
+import type { Recall } from "@/lib/session/srs";
 
 async function requireUser(): Promise<string> {
   const userId = await getUserId();
@@ -68,11 +69,16 @@ export async function completeMission(input: MissionResultInput): Promise<{ accu
   const allowed = new Set(itemsForRegion(MISSIONS[missionType], learner.selectedRegion).map((item) => item.id));
   if (rounds.some((round) => round.itemIds.some((id) => !allowed.has(id)))) throw new Error("Unknown mission item");
 
-  const remembered = new Map<string, boolean>();
+  const recalled = new Map<string, Recall>();
   const events: NewEvent[] = [];
   for (const round of rounds) {
     if (round.score === null) continue;
-    for (const id of round.itemIds) remembered.set(id, (remembered.get(id) ?? true) && round.score === 1);
+    for (const id of round.itemIds) {
+      // One miss outweighs any hit. Saying the word outweighs picking it.
+      if (round.score < 1 || recalled.get(id) === false) recalled.set(id, false);
+      else if (isSpoken(round.kind)) recalled.set(id, true);
+      else recalled.set(id, recalled.get(id) ?? "recognized");
+    }
     if (round.score < 1) {
       for (const id of round.itemIds) {
         events.push({
@@ -87,7 +93,7 @@ export async function completeMission(input: MissionResultInput): Promise<{ accu
 
   const score = accuracy(rounds.map((round) => round.score));
   await saveMission(db, userId, { missionType, region: learner.selectedRegion, rounds, accuracy: score });
-  await gradeCards(db, userId, remembered);
+  await gradeCards(db, userId, recalled);
   await addEvents(db, userId, events);
   const scaffoldingDelta = score === null ? 0 : score >= EASE_OFF_ABOVE ? -1 : score < ADD_HELP_BELOW ? 1 : 0;
   await updatePedagogy(db, userId, { scaffoldingDelta });

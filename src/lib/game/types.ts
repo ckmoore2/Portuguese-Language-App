@@ -14,6 +14,14 @@ export const ACTIVITY_KINDS = [
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
+/** One finished round, as saved with each mission. */
+export interface CompletedRound {
+  kind: ActivityKind;
+  itemIds: string[];
+  /** Null when the round was self-rated, skipped, or turned into a different exercise. */
+  score: number | null;
+}
+
 export interface MissionItem {
   id: string;
   /** What is printed on the menu or board. */
@@ -47,6 +55,8 @@ export interface Mission {
   skill: string;
   learningGoal: string;
   board: string;
+  /** The same task away from the screen, for someone in Portugal and for someone who isn't there yet. */
+  realLife: { inPortugal: string; anywhere: string };
   objectives: readonly Objective[];
   order: { ptIntro: string; ptClose: string; enIntro: string; enClose: string };
   items: readonly MissionItem[];
@@ -57,4 +67,8 @@ export type IconName =
   | "tart" | "soup" | "fish" | "cake" | "pot" | "wine" | "stack" | "sweet"
   | "ticket" | "roundTrip" | "card" | "calendar" | "clock" | "receipt" | "map" | "plane" | "city" | "train"
   | "balcony" | "elevator" | "garage" | "kitchen" | "ac" | "heating" | "bed" | "bath" | "washer"
-  | "bandage" | "sun" | "thermometer" | "toothbrush" | "toothpaste" | "syrup" | "eye" | "cream" | "bug";
+  | "bandage" | "sun" | "thermometer" | "toothbrush" | "toothpaste" | "syrup" | "eye" | "cream" | "bug"
+  | "tomato" | "apple" | "eggs" | "lettuce" | "milk" | "chicken" | "carrot" | "loaf" | "cheese" | "bag"
+  | "numberTicket" | "stamp" | "appointment" | "form" | "birth" | "address" | "taxNumber" | "translation"
+  | "headache" | "throat" | "stomach" | "back" | "tooth" | "dizzy" | "nose" | "allergy" | "cough"
+  | "cooking" | "music" | "painting" | "reading" | "travel" | "cycling" | "movies" | "chess" | "hiking" | "photo";

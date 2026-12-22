@@ -34,6 +34,10 @@ export const MISSIONS: Record<MissionType, Mission> = {
     skill: "Utilizing a menu",
     learningGoal: "Get comfortable reading, hearing and ordering from a café menu.",
     board: "Ementa",
+    realLife: {
+      inPortugal: "Order at a café counter in Portuguese. If they answer in English, keep going in Portuguese.",
+      anywhere: "Find a Portuguese café's menu online and order a full breakfast out loud.",
+    },
     objectives: objectives("Identify menu items", "Place an order"),
     order: POLITE_REQUEST,
     items: [
@@ -66,6 +70,10 @@ export const MISSIONS: Record<MissionType, Mission> = {
     skill: "Buying tickets",
     learningGoal: "Ask for the right ticket and understand what the clerk says back.",
     board: "Bilheteira",
+    realLife: {
+      inPortugal: "Buy your next ticket from a person instead of the machine.",
+      anywhere: "Look up a train on the CP website and say which ticket you'd ask for.",
+    },
     objectives: objectives("Identify tickets and passes", "Ask at the window"),
     order: POLITE_REQUEST,
     items: [
@@ -88,6 +96,10 @@ export const MISSIONS: Record<MissionType, Mission> = {
     skill: "Describing a place to rent",
     learningGoal: "Say what you need in an apartment and catch it when a landlord says it.",
     board: "Características",
+    realLife: {
+      inPortugal: "Read three listings in a window and say what each one has.",
+      anywhere: "Open a Portuguese listings site and describe three apartments out loud.",
+    },
     objectives: objectives("Identify features", "Say what you're looking for"),
     order: { ptIntro: "Procuro um apartamento com", ptClose: ".", enIntro: "I'm looking for an apartment with", enClose: "." },
     items: [
@@ -108,6 +120,10 @@ export const MISSIONS: Record<MissionType, Mission> = {
     skill: "Asking for everyday items",
     learningGoal: "Ask for common items at a farmácia. This is language practice, not medical advice.",
     board: "Farmácia",
+    realLife: {
+      inPortugal: "Ask for one everyday item at a pharmacy.",
+      anywhere: "Name five things in your bathroom in Portuguese before you use them.",
+    },
     objectives: objectives("Identify items", "Ask at the counter"),
     order: POLITE_REQUEST,
     items: [
@@ -122,6 +138,105 @@ export const MISSIONS: Record<MissionType, Mission> = {
       { id: "repelente", label: "repelente de insetos", phrase: "repelente de insetos", en: "insect repellent", icon: "bug", headword: "repelente" },
     ],
   },
+  market_day: {
+    type: "market_day",
+    title: "Market Day",
+    skill: "Shopping for food",
+    learningGoal: "Ask for food by weight and number, and catch it when the seller repeats it.",
+    board: "Mercado",
+    realLife: {
+      inPortugal: "Buy fruit at a stall. Ask by weight, and repeat the price back.",
+      anywhere: "Write your next grocery list in Portuguese and shop from it.",
+    },
+    objectives: objectives("Identify the shopping", "Ask at the stall"),
+    order: POLITE_REQUEST,
+    items: [
+      { id: "tomates", label: "tomates", phrase: "meio quilo de tomates", en: "half a kilo of tomatoes", icon: "tomato", headword: "tomate", note: "Half is meio with quilo, but meia with dúzia.", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/tomate" },
+      { id: "macas", label: "maçãs", phrase: "um quilo de maçãs", en: "a kilo of apples", icon: "apple", headword: "maçã", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/ma%C3%A7%C3%A3" },
+      { id: "cenouras", label: "cenouras", phrase: "um quilo de cenouras", en: "a kilo of carrots", icon: "carrot", headword: "cenoura", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/cenoura" },
+      { id: "ovos", label: "ovos", phrase: "meia dúzia de ovos", en: "half a dozen eggs", icon: "eggs", headword: "dúzia", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/d%C3%BAzia" },
+      { id: "alface", label: "alface", phrase: "uma alface", en: "a head of lettuce", icon: "lettuce", headword: "alface", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/alface" },
+      { id: "leite", label: "leite", phrase: "um pacote de leite", en: "a carton of milk", icon: "milk", headword: "pacote", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/pacote" },
+      { id: "frango", label: "frango assado", phrase: "um frango assado", en: "a roast chicken", icon: "chicken", headword: "frango", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/frango" },
+      { id: "pao", label: "pão", phrase: "um pão", en: "a loaf of bread", icon: "loaf", headword: "pão" },
+      { id: "queijo", label: "queijo", phrase: "uma fatia de queijo", en: "a wedge of cheese", icon: "cheese", headword: "fatia", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/fatia" },
+      { id: "saco", label: "saco", phrase: "um saco", en: "a bag", icon: "bag", headword: "saco", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/saco" },
+    ],
+  },
+  service_desk: {
+    type: "service_desk",
+    title: "Take a Number",
+    skill: "Handling paperwork in person",
+    learningGoal: "Ask for the forms and proofs a Portuguese office may want.",
+    board: "Balcão de atendimento",
+    realLife: {
+      inPortugal: "Next time you're in a public office, read the signs and ticket machine before you ask for help.",
+      anywhere: "Open a gov.pt service page in Portuguese and find three words from this mission.",
+    },
+    objectives: objectives("Identify the paperwork", "Ask at the counter"),
+    order: { ptIntro: "Queria pedir", ptClose: ", se faz favor.", enIntro: "I'd like to request", enClose: ", please." },
+    items: [
+      { id: "senha", label: "senha", phrase: "uma senha", en: "a numbered ticket for the line", icon: "numberTicket", headword: "senha", note: "Many offices serve people by ticket number. Look for the machine when you walk in.", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/senha" },
+      { id: "marcacao", label: "marcação", phrase: "uma marcação", en: "an appointment", icon: "appointment", headword: "marcação", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/marca%C3%A7%C3%A3o" },
+      { id: "impresso", label: "impresso", phrase: "um impresso", en: "a form", icon: "form", headword: "impresso", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/impresso" },
+      { id: "atestado_residencia", label: "atestado de residência", phrase: "um atestado de residência", en: "a residence certificate", icon: "stamp", headword: "atestado", note: "Issued by the junta de freguesia, the parish council.", checkedAt: "https://www.ccdr-a.gov.pt/wp-content/uploads/2025/02/Solucao-interpretativa-questao-1.pdf" },
+      { id: "comprovativo_morada", label: "comprovativo de morada", phrase: "um comprovativo de morada", en: "a proof of address", icon: "address", headword: "comprovativo", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/comprovativo" },
+      { id: "certidao_nascimento", label: "certidão de nascimento", phrase: "uma certidão de nascimento", en: "a birth certificate", icon: "birth", headword: "certidão", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/certid%C3%A3o" },
+      { id: "numero_contribuinte", label: "número de contribuinte", phrase: "o número de contribuinte", en: "a tax number", icon: "taxNumber", headword: "contribuinte", note: "Also called the NIF.", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/contribuinte" },
+      { id: "numero_utente", label: "número de utente", phrase: "o número de utente", en: "a public health service number", icon: "card", headword: "utente", checkedAt: "https://www.gov.pt/servicos/pedir-o-numero-de-utente-do-sns" },
+      { id: "traducao_certificada", label: "tradução certificada", phrase: "uma tradução certificada", en: "a certified translation", icon: "translation", headword: "tradução" },
+    ],
+  },
+  health_center: {
+    type: "health_center",
+    title: "At the Health Center",
+    skill: "Describing symptoms",
+    learningGoal: "Say what hurts and understand it when you hear it. The symptoms are made up. This is language practice, not medical advice.",
+    board: "Sintomas",
+    realLife: {
+      inPortugal: "Find your nearest health center's sign and opening hours, and read them aloud.",
+      anywhere: "Read a symptom page on the SNS 24 website and find three words from this mission.",
+    },
+    objectives: objectives("Identify symptoms", "Tell the front desk"),
+    order: { ptIntro: "Tenho", ptClose: ".", enIntro: "I have", enClose: "." },
+    items: [
+      { id: "febre", label: "febre", phrase: "febre", en: "a fever", icon: "thermometer", headword: "febre", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/febre" },
+      { id: "tosse", label: "tosse", phrase: "tosse", en: "a cough", icon: "cough", headword: "tosse", checkedAt: "https://www.sns24.gov.pt/tema/doencas-infecciosas/constipacao" },
+      { id: "dores_cabeca", label: "dores de cabeça", phrase: "dores de cabeça", en: "a headache", icon: "headache", headword: "dor", checkedAt: "https://www.sns24.gov.pt/tema/doencas-infecciosas/constipacao" },
+      { id: "dores_garganta", label: "dores de garganta", phrase: "dores de garganta", en: "a sore throat", icon: "throat", headword: "dor", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/dor" },
+      { id: "dores_barriga", label: "dores de barriga", phrase: "dores de barriga", en: "a stomach ache", icon: "stomach", headword: "dor", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/dor" },
+      { id: "dores_costas", label: "dores nas costas", phrase: "dores nas costas", en: "back pain", icon: "back", headword: "costas" },
+      { id: "dores_dentes", label: "dores de dentes", phrase: "dores de dentes", en: "a toothache", icon: "tooth", headword: "dor", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/dor" },
+      { id: "tonturas", label: "tonturas", phrase: "tonturas", en: "dizzy spells", icon: "dizzy", headword: "tontura", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/tontura" },
+      { id: "nariz_entupido", label: "nariz entupido", phrase: "o nariz entupido", en: "a stuffy nose", icon: "nose", headword: "entupido", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/entupido" },
+      { id: "alergia", label: "alergia", phrase: "uma alergia", en: "an allergy", icon: "allergy", headword: "alergia", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/alergia" },
+    ],
+  },
+  meeting_people: {
+    type: "meeting_people",
+    title: "Meeting People",
+    skill: "Talking about what you like",
+    learningGoal: "Say what you enjoy and find out what a new neighbor enjoys. Practice any answer, then use your own in the tutor.",
+    board: "Tempos livres",
+    realLife: {
+      inPortugal: "Tell one person what you like doing, then ask “E o senhor?”, “E a senhora?” or, with friends, “E tu?”",
+      anywhere: "Record yourself saying three things you like. Do it again tomorrow without notes.",
+    },
+    objectives: objectives("Identify pastimes", "Say what you like"),
+    order: { ptIntro: "Gosto de", ptClose: ".", enIntro: "I like", enClose: "." },
+    items: [
+      { id: "cozinhar", label: "cozinhar", phrase: "cozinhar", en: "cooking", icon: "cooking", headword: "cozinhar", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/cozinhar" },
+      { id: "ouvir_musica", label: "ouvir música", phrase: "ouvir música", en: "listening to music", icon: "music", headword: "ouvir", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/ouvir" },
+      { id: "pintar", label: "pintar", phrase: "pintar", en: "painting", icon: "painting", headword: "pintar", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/pintar" },
+      { id: "ler", label: "ler", phrase: "ler", en: "reading", icon: "reading", headword: "ler", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/ler" },
+      { id: "viajar", label: "viajar", phrase: "viajar", en: "traveling", icon: "travel", headword: "viajar", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/viajar" },
+      { id: "andar_bicicleta", label: "andar de bicicleta", phrase: "andar de bicicleta", en: "cycling", icon: "cycling", headword: "bicicleta", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/bicicleta" },
+      { id: "ir_cinema", label: "ir ao cinema", phrase: "ir ao cinema", en: "going to the movies", icon: "movies", headword: "cinema", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/cinema" },
+      { id: "jogar_xadrez", label: "jogar xadrez", phrase: "jogar xadrez", en: "playing chess", icon: "chess", headword: "jogar", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/jogar" },
+      { id: "fazer_caminhadas", label: "fazer caminhadas", phrase: "fazer caminhadas", en: "hiking", icon: "hiking", headword: "caminhada", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/caminhada" },
+      { id: "tirar_fotografias", label: "tirar fotografias", phrase: "tirar fotografias", en: "taking photos", icon: "photo", headword: "fotografia" },
+    ],
+  },
 };
 
 export function itemsForRegion(mission: Mission, region: Region): MissionItem[] {
@@ -134,4 +249,10 @@ export function findItem(id: string): MissionItem | undefined {
     if (item) return item;
   }
   return undefined;
+}
+
+/** Every taught phrase with the same meaning, so um fino and uma imperial are both right for a small draft beer. */
+export function acceptedPhrases(item: MissionItem): string[] {
+  const twins = Object.values(MISSIONS).flatMap((mission) => mission.items).filter((other) => other.en === item.en);
+  return [...new Set([item.phrase, ...twins.map((twin) => twin.phrase)])];
 }

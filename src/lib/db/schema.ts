@@ -1,6 +1,6 @@
 import { doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uuid, vector } from "drizzle-orm/pg-core";
 import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
-import type { ActivityKind } from "@/lib/game/types";
+import type { CompletedRound } from "@/lib/game/types";
 
 /** 1024 fits both text-embedding-3-small (shortened) and Voyage's default size. */
 export const EMBEDDING_DIMENSIONS = 1024;
@@ -61,12 +61,6 @@ export const pedagogyProfile = pgTable("pedagogy_profile", {
   activeWeaknesses: jsonb("active_weaknesses").$type<Weakness[]>().notNull().default([]),
   updatedAt,
 });
-
-export interface CompletedRound {
-  kind: ActivityKind;
-  itemIds: string[];
-  score: number | null;
-}
 
 export const gameProgress = pgTable(
   "game_progress",

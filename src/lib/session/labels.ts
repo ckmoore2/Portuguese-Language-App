@@ -9,6 +9,7 @@ export function blockLabel(block: Block): string {
     case "game": return MISSIONS[block.mission].title;
     case "tutor": return block.mode === "journal" ? "Journal" : "Role-play";
     case "fact": return "Life in Portugal";
+    case "check": return "Exit check";
     case "break": return `Break, ${block.minutes} min`;
   }
 }

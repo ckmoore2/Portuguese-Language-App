@@ -137,4 +137,44 @@ export const LESSONS: readonly Lesson[] = [
       ],
     },
   },
+  {
+    id: "have_feeling",
+    title: "Saying how you feel",
+    pattern: "Tenho …",
+    explanation: "Tenho means “I have”. Portuguese uses it where English says “I am”: tenho frio is “I'm cold”, word for word “I have cold”.",
+    examples: [
+      { pt: "Tenho febre desde ontem.", en: "I've had a fever since yesterday." },
+      { pt: "Tenho frio.", en: "I'm cold." },
+      { pt: "Tenho uma marcação às dez.", en: "I have an appointment at ten." },
+    ],
+    sound: {
+      title: "Open and closed o",
+      tip: "The accent tells you which: ó is open, like the vowel in “saw”. ô is closed, with rounded lips.",
+      words: [
+        { pt: "avó", en: "grandmother" },
+        { pt: "avô", en: "grandfather" },
+        { pt: "pôr", en: "to put" },
+      ],
+    },
+  },
+  {
+    id: "likes",
+    title: "Saying what you like",
+    pattern: "Gosto de …",
+    explanation: "Gostar always brings de with it. Add a verb for something you like doing. De joins with o and a: gosto do bairro, gosto da praia.",
+    examples: [
+      { pt: "Gosto de cozinhar.", en: "I like cooking." },
+      { pt: "Gosto muito do bairro.", en: "I really like the neighborhood." },
+      { pt: "Gostas de dançar?", en: "Do you like dancing? (friendly)" },
+    ],
+    sound: {
+      title: "The heavy l",
+      tip: "At the end of a word, l sounds like the one in “full”. Keep the back of your tongue low and heavy.",
+      words: [
+        { pt: "Portugal", en: "Portugal" },
+        { pt: "mil", en: "a thousand" },
+        { pt: "azul", en: "blue" },
+      ],
+    },
+  },
 ];

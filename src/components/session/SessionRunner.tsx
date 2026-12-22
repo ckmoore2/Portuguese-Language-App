@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CascadingCafe } from "@/components/games/CascadingCafe";
 import { MissionGame } from "@/components/games/MissionGame";
+import { ScoreRow, SkillScoreList, VerdictLine } from "@/components/SkillScores";
 import { TutorChat } from "@/components/TutorChat";
 import { buttonVariants } from "@/components/ui/button";
 import { stopSpeaking } from "@/lib/audio/client/speaker";
@@ -11,9 +12,11 @@ import { factsForRegion } from "@/lib/content/facts";
 import { LESSONS } from "@/lib/content/lessons";
 import { STORIES } from "@/lib/content/stories";
 import type { Region } from "@/lib/domain";
-import type { MissionItem } from "@/lib/game/types";
+import { findItem } from "@/lib/content/missions";
+import type { CompletedRound, MissionItem } from "@/lib/game/types";
 import { blockLabel } from "@/lib/session/labels";
 import type { Block } from "@/lib/session/rotation";
+import { exitCheckIds, judgeSession } from "@/lib/standards";
 import { Board } from "./Board";
 import { BreakView, FactView, LessonView, ReviewView, StoryView } from "./blocks";
 
@@ -30,6 +33,9 @@ export function SessionRunner({ plan: initialPlan, region, scaffolding: initialS
   const [scaffolding] = useState(initialScaffolding);
   const [weakItemIds] = useState(initialWeak);
   const [index, setIndex] = useState(0);
+  const [rounds, setRounds] = useState<CompletedRound[]>([]);
+  const [earlier, setEarlier] = useState<boolean[]>([]);
+  const [today, setToday] = useState<boolean[]>([]);
   const top = useRef<HTMLDivElement>(null);
   const block = plan.blocks[index];
 
@@ -47,24 +53,35 @@ export function SessionRunner({ plan: initialPlan, region, scaffolding: initialS
   };
 
   if (!block) {
+    const { skills, recall, verdict } = judgeSession({ rounds, earlier, today });
     return (
       <section className="space-y-5">
         <h1>That&apos;s enough for today</h1>
+        <VerdictLine what="session" verdict={verdict} />
+        <SkillScoreList skills={skills}>
+          <ScoreRow label="Words from earlier days" score={recall.earlier} empty="None were due" />
+          <ScoreRow label="Today's words, from memory" score={recall.today} empty="Not measured this time" />
+        </SkillScoreList>
         <p className="max-w-prose">Short daily sessions beat one long one. Anything you missed will come back when it&apos;s due.</p>
-        <Link href="/" className={buttonVariants({ size: "lg" })}>Back to today</Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/" className={buttonVariants({ size: "lg" })}>Back to today</Link>
+          <Link href="/progress" className={buttonVariants({ size: "lg", variant: "outline" })}>See your progress</Link>
+        </div>
       </section>
     );
   }
 
+  const exitItems = exitCheckIds(rounds).map(findItem).filter((item): item is MissionItem => Boolean(item));
   const upcoming = plan.blocks[index + 1];
   const doneLabel = upcoming ? `Next: ${blockLabel(upcoming)}` : "Finish session";
-  const game = { region, scaffolding, weakItemIds, seed: plan.step * 101 + index, doneLabel, onDone: next };
+  const game = { region, scaffolding, weakItemIds, seed: plan.step * 101 + index, doneLabel, onDone: (played: CompletedRound[]) => { setRounds((all) => [...all, ...played]); next(); } };
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_15rem]">
       <div ref={top} tabIndex={-1} className="outline-none" key={index}>
         <h1 className="sr-only">Session: {blockLabel(block)}</h1>
-        {block.kind === "review" && <ReviewView items={plan.reviewItems} onDone={next} />}
+        {block.kind === "review" && <ReviewView source="earlier" items={plan.reviewItems} onDone={(remembered) => { setEarlier(remembered); next(); }} />}
+        {block.kind === "check" && <ReviewView source="today" items={exitItems} onDone={(remembered) => { setToday(remembered); next(); }} />}
         {block.kind === "lesson" && <LessonView lesson={LESSONS[block.index % LESSONS.length]} onDone={next} />}
         {block.kind === "story" && <StoryView story={STORIES[block.index % STORIES.length]} onDone={next} />}
         {block.kind === "fact" && <FactView fact={factAt(region, block.index)} onDone={next} />}

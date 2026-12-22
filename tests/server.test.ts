@@ -6,10 +6,12 @@ import { NoSpeechError } from "@/lib/audio/types";
 import { encodeWav, isSupportedWav, MAX_WAV_BYTES } from "@/lib/audio/wav";
 import { connectLocal, type Db } from "@/lib/db/client";
 import {
-  addContext, addEvents, deleteContext, deleteLearner, dueCards, getLearner, gradeCards, listContext, missionStats, nearestContext,
-  recentFriction, saveMission, saveOnboarding, updatePedagogy,
+  addContext, addEvents, deleteContext, deleteLearner, dueCards, getLearner, gradeCards, listContext, keptItemIds, missionStats, nearestContext,
+  recentFriction, recentPlays, saveMission, saveOnboarding, updatePedagogy,
 } from "@/lib/db/repo";
 import { EMBEDDING_DIMENSIONS } from "@/lib/db/schema";
+import type { Recall } from "@/lib/session/srs";
+import { KEPT_INTERVAL_DAYS } from "@/lib/standards";
 import { buildBriefing } from "@/lib/memory/retriever";
 import { tutorPrompt } from "@/lib/ai/prompts/tutor";
 
@@ -86,6 +88,22 @@ describe("database (real Postgres with pgvector)", () => {
     await gradeCards(db, ANA, new Map([["galao", true]]), days(1));
     expect(await dueCards(db, ANA, 8, days(2))).toEqual(["cha"]);
     expect(await dueCards(db, BEN, 8, days(30))).toEqual([]);
+  });
+
+  it("finds words that stuck and recent plays, for one learner only", async () => {
+    let now = new Date("2026-02-01T12:00:00Z");
+    for (let hit = 0; hit < 4; hit++) {
+      expect(await keptItemIds(db, BEN, KEPT_INTERVAL_DAYS)).toEqual([]);
+      await gradeCards(db, BEN, new Map<string, Recall>([["torrada", true], ["cha", "recognized"]]), now);
+      now = new Date(now.getTime() + 20 * 86_400_000);
+    }
+    expect(await keptItemIds(db, BEN, KEPT_INTERVAL_DAYS)).toEqual(["torrada"]);
+    expect(await keptItemIds(db, ANA, KEPT_INTERVAL_DAYS)).toEqual([]);
+
+    const rounds = [{ kind: "read_select" as const, itemIds: ["cha"], score: 1 }];
+    await saveMission(db, BEN, { missionType: "cascading_cafe", region: "algarve", rounds, accuracy: 1 });
+    expect(await recentPlays(db, BEN)).toEqual([{ completedAt: expect.any(Date), rounds }]);
+    expect(await recentPlays(db, ANA)).toEqual([]);
   });
 
   it("builds a briefing that stays with its learner", async () => {

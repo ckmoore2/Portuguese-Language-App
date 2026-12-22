@@ -2,22 +2,26 @@
 
 ## Built
 - Onboarding: region, goals, level, timeline, learning style
-- Session rotation: recall, lesson, game, fact, **break**, then story or role-play, game, fact
-- Four missions on one engine: Cascading Café (menu), Next Stop (tickets), Finding Home (apartment), At the Pharmacy
+- Session rotation: typed recall, lesson, game, fact, **break**, then lesson or story, game or tutor, exit check, fact
+- Eight missions on one engine: Cascading Café, Next Stop, Finding Home, At the Pharmacy, Market Day, Take a Number, At the Health Center, Meeting People
+- Standards for missions, sessions, skills and words (`docs/STANDARDS.md`), and a study plan (`docs/LEARNING-PLAN.md`)
+- A Your progress page: skill levels, next steps, what Portugal asks for, and the A2 exam beside the app
 - All six activities from the brief, in every mission
 - Tutor with memory, a notes page where the learner can delete what it knows, and a sources page
 - Database schema, migrations, sign-in by email link, API routes
 
 ## Checked
-85 automated tests, typecheck, lint and production build pass.
+152 automated tests, typecheck, lint and production build pass.
 
-20 Playwright tests (10 at phone width, 10 at desktop) cover onboarding, full sessions with the break, all four missions, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall was checked by hand with backdated cards; it has no browser test.
+36 Playwright tests (18 at phone width, 18 at desktop) cover onboarding, full sessions with the break and exit check, all eight missions, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 ## Not checked yet
 - The tutor chat screen has not been used in a browser. It needs an AI key.
 - Browser tests ran in Chrome only, not in Safari or on a real phone.
 - No live call has been made to Azure, OpenAI, Claude, Gemini or Supabase.
-- Most of the Portuguese was written by an AI. 12 word-list entries were confirmed in published sources. Lessons and stories were not reviewed line by line. **A native speaker from Portugal should review everything before anyone relies on it.**
+- Most of the Portuguese was written by an AI. 47 of 89 word-list entries were confirmed in published sources. Lessons and stories were not reviewed line by line. **A native speaker from Portugal should review everything before anyone relies on it.**
+- The four newest missions, two newest lessons and their art need the same review. *Tradução certificada*, *dores nas costas*, *um pão* and *tirar fotografias* have no dictionary page recorded.
+- The 80% standard and the 60-point speaking mark are product choices with reasons, not validated cutoffs. No one has compared them with real CIPLE results.
 - Accent notes in `regions.ts` have no source yet.
 
 ## Where the build differs from the brief, and why
@@ -41,11 +45,13 @@ Dictionary corrections already made: *tosta-mista* takes a hyphen, and a one-way
 4. Send the word list, lessons, stories and accent notes to a native reviewer from Portugal. Update `checkedAt`.
 5. Connect Supabase, run migrations, and test sign-in with two accounts to confirm neither can see the other's data.
 6. Before opening sign-ups: move the rate limiter in `src/lib/api/guard.ts` to a shared store, and write a privacy policy. Learners in Portugal are covered by GDPR.
-7. Then add content: more lessons and stories, and missions for a government office visit and making friends (both are goals with no mission of their own).
+7. In January 2027, re-read the residence sources in `src/lib/content/residence.ts`. New nationality rules start on 1 January.
+8. Then add content: longer listening, more stories and written messages. These are the biggest gaps between the app and the A2 exam.
 
 ## Known limits
 - Reloading mid-session restarts the session. Finished games are saved.
-- The 65-point speaking pass mark in `SpeakingPad.tsx` is a guess. Tune it with real recordings.
+- The 60-point speaking mark in `standards.ts` comes from Microsoft's default. Tune it with real recordings.
+- Session results show at the end and aren't saved. Mission results and word reviews are.
 - Phases advance by finished missions, not sessions. A session has two, so phase 2 starts during the second session.
 - Vitest 5 does not list Node 25 as supported. Tests pass on it with a warning; Node 24 is the safe choice.
 - `npm audit` reported 4 moderate advisories when the dev tools were installed. Review them; don't run `npm audit fix --force` blindly.

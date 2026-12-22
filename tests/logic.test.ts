@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MISSIONS } from "@/lib/content/missions";
+import { acceptedPhrases, MISSIONS } from "@/lib/content/missions";
 import { MISSION_TYPES, REGIONS } from "@/lib/domain";
 import { accuracy, buildRounds, isCorrectSelection } from "@/lib/game/engine";
 import { ACTIVITY_KINDS } from "@/lib/game/types";
-import { compareWords, findBrazilianForms, transcriptContains } from "@/lib/language/ptpt";
+import { checkTyped, compareWords, findBrazilianForms, firstLetters, transcriptContains } from "@/lib/language/ptpt";
 import { buildRotation, phaseFor, type Phase } from "@/lib/session/rotation";
 import { NEW_CARD, schedule } from "@/lib/session/srs";
 
@@ -36,6 +36,30 @@ describe("speech matching", () => {
   it("scores a partial reading", () => {
     expect(compareWords("um pastel de nata", "um pastel")).toMatchObject({ score: 50 });
     expect(compareWords("um café", "").score).toBe(0);
+  });
+});
+
+describe("typed recall", () => {
+  it.each([
+    ["um galao", "um galão", "right"],
+    ["Uma tosta mista", "uma tosta-mista", "right"],
+    ["um torrada", "uma torrada", "article"],
+    ["torrada", "uma torrada", "article"],
+    ["dores nas costsa", "dores nas costas", "wrong"],
+    ["dores nas costaz", "dores nas costas", "right"],
+    ["leite", "um pacote de leite", "wrong"],
+    ["um chá", "um café", "wrong"],
+    ["", "ler", "wrong"],
+    ["um", "uma torrada", "wrong"],
+  ])("%s for %s is %s", (answer, phrase, expected) => expect(checkTyped(answer, phrase)).toBe(expected));
+  it("accepts another region's word for the same thing, and nothing else", () => {
+    const items = Object.values(MISSIONS).flatMap((m) => m.items);
+    const shared = items.filter((item) => acceptedPhrases(item).length > 1).map((item) => item.phrase);
+    expect(shared.sort()).toEqual(["um fino", "uma imperial"]);
+  });
+  it("hints with first letters", () => expect(firstLetters("o nariz entupido")).toBe("o n… e…"));
+  it("accepts every phrase the app teaches, typed exactly", () => {
+    for (const item of Object.values(MISSIONS).flatMap((m) => m.items)) expect(checkTyped(item.phrase, item.phrase), item.phrase).toBe("right");
   });
 });
 
@@ -81,6 +105,7 @@ describe("rotation", () => {
         expect(kinds).toContain("game");
         expect(kinds).toContain("fact");
         expect(kinds.slice(1, -1)).toContain("break");
+        expect(kinds.indexOf("check")).toBeGreaterThan(kinds.lastIndexOf("game"));
         kinds.forEach((kind, i) => i && expect(kind).not.toBe(kinds[i - 1]));
         if (!tutorAvailable) expect(kinds).not.toContain("tutor");
       }
@@ -96,12 +121,20 @@ describe("spaced recall", () => {
   it("widens after hits and resets to tomorrow after a miss", () => {
     const now = new Date("2026-01-01T00:00:00Z");
     const first = schedule(NEW_CARD, true, now);
-    const second = schedule(first, true, now);
-    const third = schedule(second, true, now);
+    const second = schedule(first, true, first.dueAt);
+    const third = schedule(second, true, second.dueAt);
     expect([first, second, third].map((c) => c.intervalDays)).toEqual([1, 3, 7]);
     const missed = schedule(third, false, now);
     expect(missed.intervalDays).toBe(1);
     expect(missed.ease).toBeLessThan(third.ease);
     expect(missed.dueAt.toISOString()).toBe("2026-01-02T00:00:00.000Z");
+  });
+  it("doesn't count a repeat in the same sitting, or a pick from a list, as remembering", () => {
+    const now = new Date("2026-01-01T00:00:00Z");
+    const first = schedule(NEW_CARD, true, now);
+    expect(schedule(first, true, now)).toEqual(first);
+    expect(schedule(first, "recognized", first.dueAt)).toEqual(first);
+    expect(schedule(NEW_CARD, "recognized", now).intervalDays).toBe(1);
+    expect(schedule(first, false, now).intervalDays).toBe(1);
   });
 });
