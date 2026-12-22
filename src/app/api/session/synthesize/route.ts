@@ -19,7 +19,9 @@ export async function POST(request: Request) {
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return apiError("bad_request", 400, "That conversation couldn't be read.");
   const db = await getDb();
-  if (!(await getLearner(db, access.userId))) return apiError("no_profile", 409, "Finish setup first.");
+  const learner = await getLearner(db, access.userId);
+  if (!learner) return apiError("no_profile", 409, "Finish setup first.");
+  if (!learner.saveTutorNotes) return NextResponse.json({ factsAdded: 0, eventsAdded: 0 });
   try {
     return NextResponse.json(await synthesizeSession(db, access.userId, body.data.transcript));
   } catch (error) {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { eraseMyData, forgetFact, signOut } from "@/app/actions";
+import Link from "next/link";
+import { eraseMyData, forgetFact } from "@/app/actions";
 import { Button } from "@/components/ui/button";
-import { supabaseConfig } from "@/lib/config";
 import { findItem } from "@/lib/content/missions";
 import { listContext, recentFriction } from "@/lib/db/repo";
 import { requireLearner } from "@/lib/learner";
@@ -45,7 +45,7 @@ export default async function NotesPage() {
           <p className="my-3">This deletes your goals, notes, game results and reviews. It can&apos;t be undone.</p>
           <form action={eraseMyData}><Button type="submit" variant="destructive">Erase everything</Button></form>
         </details>
-        {supabaseConfig() && <form action={signOut}><Button type="submit" variant="outline">Sign out</Button></form>}
+        <p>To download your data or change what the tutor keeps, go to <Link href="/settings" className="underline">settings</Link>.</p>
       </section>
     </div>
   );

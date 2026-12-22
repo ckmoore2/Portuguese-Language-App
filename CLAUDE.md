@@ -1,6 +1,8 @@
 @AGENTS.md
 
-# Rumo
+# Mercury 3 Nine
+
+By Zodiac Gemini. Called Rumo until 22 December 2026; `RUMO_DATA_DIR` keeps the old name.
 
 European Portuguese (pt-PT) learning app for Black Americans moving to or exploring Portugal.
 Full requirements: `docs/BRIEF.md`. State of the build and next tasks: `docs/HANDOFF.md`. Read both before planning work.
@@ -34,7 +36,9 @@ Before calling work done: test, typecheck, lint and build all pass. After UI cha
 6. **A new game is data.** Add an entry to `src/lib/content/missions.ts` and its type to `MISSION_TYPES`; don't fork `MissionGame`.
 7. **Facts need sources** in `src/lib/content/facts.ts`. Rules and prices go stale: re-read the source and update `FACTS_CHECKED_ON`.
 8. **Don't store** race, health, immigration status, finances or voice recordings. Don't assume a learner's tastes or experiences from their background.
-9. Local mode must stay impossible in production builds (`src/lib/config.ts`).
+9. **Don't save or log translator text.** People paste letters and contracts.
+10. **New data, cookie or outside company?** Update `src/app/privacy/page.tsx`, `exportLearner` and `docs/COMPLIANCE.md` in the same change.
+11. Local mode must stay impossible in production builds (`src/lib/config.ts`).
 
 ## Map
 | Path | Purpose |
@@ -49,6 +53,9 @@ Before calling work done: test, typecheck, lint and build all pass. After UI cha
 | `src/components/games/MissionGame.tsx` | The game UI all missions share |
 | `src/components/session/` | Session runner and its steps |
 | `src/app/actions.ts` | Validated server actions |
+| `src/app/auth-actions.ts` | Login, signup, password and account deletion |
+| `src/lib/translate.ts` | Translator, with a second try when Brazilian forms turn up |
+| `src/components/brand/marks.tsx` | Both logos. After a change, run `node scripts/make-icons.mjs` |
 
 ## Design
 Kiosk green, tram yellow, tile blue. Barlow Condensed for boards and headings, Atkinson Hyperlegible for text. Sentence case, plain verbs. The menu board that flips in row by row is the one flourish; keep the rest quiet.

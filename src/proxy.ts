@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { KEEP_COOKIE, sessionLifetime } from "@/lib/auth-cookies";
 
 /** Keeps the Supabase session cookie fresh. Access checks live in pages, routes and actions. */
 export async function proxy(request: NextRequest) {
@@ -8,13 +9,14 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!url || !key) return response;
 
+  const keep = request.cookies.get(KEEP_COOKIE)?.value === "1";
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (updates) => {
         for (const { name, value } of updates) request.cookies.set(name, value);
         response = NextResponse.next({ request });
-        for (const { name, value, options } of updates) response.cookies.set(name, value, options);
+        for (const { name, value, options } of updates) response.cookies.set(name, value, sessionLifetime(options, keep));
       },
     },
   });

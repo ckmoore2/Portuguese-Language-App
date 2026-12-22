@@ -1,6 +1,6 @@
-# Rumo
+# Mercury 3 Nine
 
-European Portuguese for Black Americans moving to or exploring Portugal. Next.js, TypeScript, Drizzle, Supabase, Vercel AI SDK.
+A language app by Zodiac Gemini: learn and translate European Portuguese. For Black Americans moving to or exploring Portugal. Next.js, TypeScript, Drizzle, Supabase, Vercel AI SDK.
 
 ## Run it
 Needs Node 22 or newer.
@@ -14,14 +14,19 @@ Open http://localhost:3000. With no keys you get a built-in learner, a local dat
 ## Add services
 | To turn on | Set in `.env.local` |
 | --- | --- |
-| Tutor | `ANTHROPIC_API_KEY`, or change `AI_PROVIDER` |
+| Tutor and translator | `ANTHROPIC_API_KEY`, or change `AI_PROVIDER` |
 | Voice and pronunciation scores | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` |
 | Memory search by meaning | `OPENAI_API_KEY` |
 
 ## Connect Supabase
 1. Create a project. Set `DATABASE_URL` (transaction pooler), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL`.
 2. Apply the schema. Drizzle doesn't read `.env.local`, so pass the URL: `DATABASE_URL='…' npm run db:migrate`
-3. In Supabase, under authentication URL settings, allow `<your site>/auth/callback`.
+3. In Supabase, under authentication URL settings, allow `<your site>/auth/callback` and `<your site>/auth/callback?next=reset`.
+4. Under the email provider, keep email confirmation on, set the minimum password length to 12, and turn on leaked password protection and the current-password check for password changes.
+5. Set `SUPABASE_SECRET_KEY` so people can delete their accounts. It can do anything in the project, so keep it on the server.
+6. Set `OWNER_LEGAL_NAME`, `OWNER_ADDRESS` and `OWNER_EMAIL`. Sign-ups stay closed without them, because the privacy notice has to say who runs the app.
+
+Read `docs/COMPLIANCE.md` before opening sign-ups.
 
 `DATABASE_URL` bypasses row level security. Keep it on the server.
 

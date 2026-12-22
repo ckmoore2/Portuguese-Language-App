@@ -15,6 +15,13 @@
       "when": 1797909585164,
       "tag": "0001_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797936108598,
+      "tag": "0002_profile_settings",
+      "breakpoints": true
     }
   ]
 }

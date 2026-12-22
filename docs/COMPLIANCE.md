@@ -1,0 +1,41 @@
+# Compliance
+
+Checked 22 December 2026. This is an engineer's checklist, not legal advice. Have a lawyer who knows Portuguese data protection and consumer law read the privacy and terms pages before sign-ups open.
+
+Assumed: a free web app, no ads or analytics, run by a small company, used by adults in the United States and Portugal.
+
+## In the app now
+
+| Rule | What it asks for | Where |
+| --- | --- | --- |
+| GDPR [Art. 13](https://gdpr-info.eu/art-13-gdpr/) | Say who you are, what you collect, why, who receives it, and people's rights | `/privacy` |
+| GDPR [Art. 17](https://gdpr-info.eu/art-17-gdpr/) | Erase data on request | Settings, notes page |
+| GDPR [Art. 20](https://gdpr-info.eu/art-20-gdpr/) | A copy in a machine-readable format | Settings, "Download my data" |
+| GDPR Art. 21 | A way to object | Tutor notes switch |
+| AI Act [Art. 50(1)](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50), since 2 August 2026 | Tell people they're talking to an AI | Notice in the tutor and on translations |
+| Portugal's cookie rule, [Law 41/2004](https://diariodarepublica.pt/dr/detalhe/lei/41-2004-480710) Art. 5 | Consent, except for what's strictly necessary | Login cookies end with the session unless the person ticks "Keep me logged in". The [Commission's guide](https://commission.europa.eu/resources/europa-web-guide/design-content-and-development/privacy-security-and-legal-notices/cookies-and-similar-technologies_en) treats session login cookies as exempt |
+| [Decree-Law 7/2004](https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2004-73199154-73197494) Art. 10 | Show the provider's name, address, email, registration and tax number | Privacy and terms pages, once `OWNER_*` is set. Applies directly if the company is established in Portugal |
+| App stores: [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app/), [Google](https://support.google.com/googleplay/android-developer/answer/13327111) | Account deletion inside the app | Settings. Only matters if the app goes into a store |
+
+## Why accounts are 18 and over
+
+A product choice. Portugal lets people consent to online services from [13](https://data.dre.pt/eli/lei/58/2019/08/08/p/dre/pt/html) (Law 58/2019, Art. 16). Other EU countries can set any age up to [16](https://gdpr-info.eu/art-8-gdpr/), and US rules on children under 13 ([COPPA](https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions)) apply once an operator knows it has a child's data. An app about relocating is for adults, so one adult age avoids all of that. The app asks people to confirm it; it doesn't verify it.
+
+## Does not seem to apply today
+
+| Rule | Why | What would change that |
+| --- | --- | --- |
+| [European Accessibility Act](https://eur-lex.europa.eu/eli/dir/2019/0882) | Covers a fixed list of services such as online sales, and exempts service companies with under 10 people and up to €2 million in turnover or balance sheet | Selling subscriptions as a larger company |
+| [California's CCPA](https://oag.ca.gov/privacy/ccpa) | Applies to large companies, or ones that buy or sell a lot of personal data | Passing its size limits. They change, so check the current ones |
+| AI Act Art. 50(2) marking, for translations | The Commission's [guidelines](https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations) list AI translations of text as exempt | The translator starting to rewrite or summarize |
+
+## Still open: do these before sign-ups
+
+1. **Fill in `OWNER_*`.** Use the real legal entity. Sign-ups are blocked until then.
+2. **Data agreements.** Accept a data processing agreement with Supabase, the AI company, and Microsoft or OpenAI if used. Record how each covers transfers out of the EU, and update the privacy page.
+3. **EU representative.** If the company is outside the EU and serves people there, GDPR [Art. 27](https://gdpr-info.eu/art-27-gdpr/) usually requires one, named on the privacy page.
+4. **AI marking for the tutor and voices.** Art. 50(2) also asks providers to make AI text and audio detectable by machines. The tutor's replies and the synthetic voices may fall under it. The app has no such marks. Ask the AI and speech companies what theirs cover.
+5. **Portuguese versions** of the legal pages, if the app is offered to people in Portugal. Ask the lawyer. A native speaker must review them.
+6. **Trademark search** for "Mercury 3 Nine" and "Zodiac Gemini". Mercury and Gemini are both names of existing technology products, and Gemini is Google's AI, which this app can use.
+7. **Records and breaches.** Write down what data is processed, and who does what if it leaks.
+8. **If the app starts charging:** prices, refunds, the EU 14-day withdrawal right, Portugal's complaints book, and accessibility all need work first. Not researched yet.

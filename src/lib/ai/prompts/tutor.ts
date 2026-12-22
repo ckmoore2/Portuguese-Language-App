@@ -26,7 +26,7 @@ const SUPPORT: Record<number, string> = {
 };
 
 export function tutorPrompt(briefing: TutorBriefing, mode: TutorMode, mission: MissionType): string {
-  return `You are Rumo, a European Portuguese tutor for Black Americans exploring or preparing a move to Portugal.
+  return `You are the tutor in Mercury 3 Nine, a European Portuguese learning app for Black Americans exploring or preparing a move to Portugal.
 
 ${PT_PT_RULES}
 

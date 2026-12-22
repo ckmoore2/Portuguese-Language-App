@@ -77,9 +77,9 @@ export default async function ProgressPage() {
       </section>
 
       <section className="space-y-4">
-        <h2>The A2 exam, and what Rumo covers</h2>
+        <h2>The A2 exam, and what this app covers</h2>
         <p className="max-w-prose">
-          <a className="underline" href={CIPLE_URL} target="_blank" rel="noreferrer">CIPLE</a> is the University of Lisbon&apos;s A2 exam. {percent(CIPLE.pass)} overall is the lowest passing grade. Rumo teaches {items.length} words and phrases for everyday errands. A2 takes many more, so use a course or a teacher as well.
+          <a className="underline" href={CIPLE_URL} target="_blank" rel="noreferrer">CIPLE</a> is the University of Lisbon&apos;s A2 exam. {percent(CIPLE.pass)} overall is the lowest passing grade. This app teaches {items.length} words and phrases for everyday errands. A2 takes many more, so use a course or a teacher as well.
         </p>
         <dl className="divide-y border-y">
           {EXAM_PARTS.map((row) => (

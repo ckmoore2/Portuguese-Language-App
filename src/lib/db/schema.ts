@@ -1,4 +1,4 @@
-import { doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uuid, vector } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uuid, vector } from "drizzle-orm/pg-core";
 import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
 import type { CompletedRound } from "@/lib/game/types";
 
@@ -16,6 +16,10 @@ export const users = pgTable("users", {
   selectedRegion: text("selected_region").$type<Region>().notNull(),
   cefrLevel: text("cefr_level").$type<CefrLevel>().notNull(),
   relocationTimeline: text("relocation_timeline").$type<Timeline>().notNull(),
+  /** Optional. What the app calls the learner. */
+  displayName: text("display_name"),
+  /** Whether finished tutor conversations add to the learner's notes. */
+  saveTutorNotes: boolean("save_tutor_notes").notNull().default(true),
   createdAt,
 });
 

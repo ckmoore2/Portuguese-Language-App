@@ -1,4 +1,13 @@
-# Handoff, 21 December 2026
+# Handoff, 22 December 2026
+
+## New on 22 December
+- Rumo is now Mercury 3 Nine, by Zodiac Gemini, with its own icon and an installable web app
+- Opening screens (app, then company), then login or signup with a password, plus email links and password reset
+- Profile, settings, data download and account deletion
+- A translator between English and European Portuguese
+- Privacy, terms and accessibility pages. What the law asks for and what's still open: `docs/COMPLIANCE.md`
+
+The translator has not been run with a real AI model, and login has not been run against a real Supabase project.
 
 ## Built
 - Onboarding: region, goals, level, timeline, learning style
@@ -8,7 +17,7 @@
 - A Your progress page: skill levels, next steps, what Portugal asks for, and the A2 exam beside the app
 - All six activities from the brief, in every mission
 - Tutor with memory, a notes page where the learner can delete what it knows, and a sources page
-- Database schema, migrations, sign-in by email link, API routes
+- Database schema, migrations, accounts, API routes
 
 ## Checked
 152 automated tests, typecheck, lint and production build pass.
@@ -46,7 +55,7 @@ Dictionary corrections already made: *tosta-mista* takes a hyphen, and a one-way
 3. Add an AI key. Test the tutor, the journal and note saving. Read 20 replies for Brazilian forms.
 4. Send the word list, lessons, stories and accent notes to a native reviewer from Portugal. Update `checkedAt`.
 5. Connect Supabase, run migrations, and test sign-in with two accounts to confirm neither can see the other's data.
-6. Before opening sign-ups: move the rate limiter in `src/lib/api/guard.ts` to a shared store, and write a privacy policy. Learners in Portugal are covered by GDPR.
+6. Before opening sign-ups: move the rate limiter in `src/lib/api/guard.ts` to a shared store, and close the open items in `docs/COMPLIANCE.md`.
 7. In January 2027, re-read the residence sources in `src/lib/content/residence.ts`. New nationality rules start on 1 January.
 8. Then add content: longer listening, more stories and written messages. These are the biggest gaps between the app and the A2 exam.
 

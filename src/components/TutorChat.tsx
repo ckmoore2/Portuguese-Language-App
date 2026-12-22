@@ -81,6 +81,7 @@ export function TutorChat({ mode, mission, region, doneLabel, onDone }: Props) {
     <section className="space-y-5">
       <h2>{mode === "journal" ? "Journal" : mode === "roleplay" ? "Role-play" : "Tutor"}</h2>
       <p className="max-w-prose">{intro}</p>
+      <p className="max-w-prose border-l-4 border-tile bg-card px-4 py-2">You&apos;re talking with an AI, not a person. It can be wrong. Don&apos;t share health, money or ID details.</p>
       <ol className="space-y-4" aria-live="polite">
         {messages.map((message) => (
           <li key={message.id} className={message.role === "user" ? "ml-auto w-fit max-w-[85%] bg-kiosk px-4 py-3 text-white" : "max-w-prose border-l-4 border-sun bg-card px-4 py-3"}>

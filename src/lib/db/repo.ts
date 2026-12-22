@@ -212,6 +212,26 @@ export async function dueCards(db: Db, userId: string, limit = 8, now = new Date
   return rows.map((row) => row.itemId);
 }
 
+export async function updateProfile(db: Db, userId: string, change: { displayName?: string | null; saveTutorNotes?: boolean }) {
+  await db.update(users).set(change).where(eq(users.id, userId));
+}
+
+/** Everything stored about one learner, for their own copy. Embeddings are left out: they are only an index of the notes. */
+export async function exportLearner(db: Db, userId: string) {
+  const [profile, teaching, notes, events, missions, reviews] = await Promise.all([
+    db.select().from(users).where(eq(users.id, userId)),
+    db.select().from(pedagogyProfile).where(eq(pedagogyProfile.userId, userId)),
+    db
+      .select({ category: userContext.category, text: userContext.factText, updatedAt: userContext.updatedAt })
+      .from(userContext)
+      .where(eq(userContext.userId, userId)),
+    db.select().from(learningEvents).where(eq(learningEvents.userId, userId)),
+    db.select().from(gameProgress).where(eq(gameProgress.userId, userId)),
+    db.select().from(reviewCards).where(eq(reviewCards.userId, userId)),
+  ]);
+  return { profile: profile[0] ?? null, teaching: teaching[0] ?? null, notes, events, missions, reviews };
+}
+
 /** Cascades to every table that holds learner data. */
 export async function deleteLearner(db: Db, userId: string) {
   await db.delete(users).where(eq(users.id, userId));
