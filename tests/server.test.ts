@@ -6,8 +6,8 @@ import { NoSpeechError } from "@/lib/audio/types";
 import { encodeWav, isSupportedWav, MAX_WAV_BYTES } from "@/lib/audio/wav";
 import { connectLocal, type Db } from "@/lib/db/client";
 import {
-  addContext, addEvents, deleteContext, deleteLearner, dueCards, getLearner, gradeCards, listContext, keptItemIds, missionStats, nearestContext,
-  recentFriction, recentPlays, saveMission, saveOnboarding, updatePedagogy,
+  addContext, addEvents, deleteContext, deleteLearner, dueCards, exportLearner, getLearner, gradeCards, listContext, keptItemIds, missionStats, nearestContext,
+  recentFriction, recentPlays, saveMission, saveOnboarding, updatePedagogy, updateProfile,
 } from "@/lib/db/repo";
 import { EMBEDDING_DIMENSIONS } from "@/lib/db/schema";
 import type { Recall } from "@/lib/session/srs";
@@ -54,6 +54,15 @@ describe("database (real Postgres with pgvector)", () => {
     await addContext(db, BEN, [fact("Ben's secret", 2)]);
     const found = (await nearestContext(db, ANA, vector(2), "m1", 5)).map((r) => r.factText);
     expect(found).toEqual(["Loves jazz", "Runs marathons"]);
+  });
+
+  it("exports one learner's data and nobody else's, without the search index", async () => {
+    await updateProfile(db, ANA, { displayName: "Ana", saveTutorNotes: false });
+    const data = await exportLearner(db, ANA);
+    expect(data.profile).toMatchObject({ id: ANA, displayName: "Ana", saveTutorNotes: false });
+    expect(data.notes.map((note) => note.text)).toContain("Likes Bonfim");
+    expect(JSON.stringify(data)).not.toMatch(/Ben's secret|embedding/);
+    expect(await getLearner(db, BEN)).toMatchObject({ displayName: null, saveTutorNotes: true });
   });
 
   it("does not store the same fact twice", async () => {

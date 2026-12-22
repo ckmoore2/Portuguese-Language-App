@@ -3,12 +3,12 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getUserId, supabaseServer } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { GOAL_IDS, GOALS } from "@/lib/content/goals";
 import { findItem, itemsForRegion, MISSIONS } from "@/lib/content/missions";
 import { getDb } from "@/lib/db/client";
 import {
-  addEvents, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, updatePedagogy, type NewEvent,
+  addEvents, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, updatePedagogy, updateProfile, type NewEvent,
 } from "@/lib/db/repo";
 import { CEFR_LEVELS, missionTypeSchema, regionSchema, STYLES, TIMELINES } from "@/lib/domain";
 import { accuracy, isSpoken } from "@/lib/game/engine";
@@ -130,22 +130,20 @@ export async function eraseMyData(): Promise<void> {
   redirect("/onboarding");
 }
 
-export async function sendSignInLink(_: { message: string } | null, formData: FormData): Promise<{ message: string }> {
-  const email = z.email().safeParse(formData.get("email"));
-  if (!email.success) return { message: "Enter a full email address, like maya@example.com." };
-  const supabase = await supabaseServer();
-  if (!supabase) return { message: "Sign-in isn't set up on this server." };
-  // A fixed site URL: building this from the Host header would let an attacker redirect sign-in links.
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const { error } = await supabase.auth.signInWithOtp({ email: email.data, options: { emailRedirectTo: `${site}/auth/callback` } });
-  if (error) {
-    console.error("Sign-in link failed", error.message);
-    return { message: "The link couldn't be sent. Wait a minute and try again." };
-  }
-  return { message: "Check your email for a sign-in link." };
+const nameSchema = z.string().trim().max(60);
+
+export async function saveDisplayName(_: { message: string } | null, form: FormData): Promise<{ message: string }> {
+  const userId = await requireUser();
+  const name = nameSchema.safeParse(form.get("name"));
+  if (!name.success) return { message: "Use up to 60 characters." };
+  await updateProfile(await getDb(), userId, { displayName: name.data || null });
+  revalidatePath("/", "layout");
+  return { message: "Saved." };
 }
 
-export async function signOut(): Promise<void> {
-  await (await supabaseServer())?.auth.signOut();
-  redirect("/login");
+/** When off, the tutor still replies but nothing from the conversation is kept. */
+export async function setTutorNotes(on: boolean): Promise<void> {
+  const userId = await requireUser();
+  await updateProfile(await getDb(), userId, { saveTutorNotes: z.boolean().parse(on) });
+  revalidatePath("/settings");
 }

@@ -8,7 +8,7 @@ import { getLearner } from "./db/repo";
 /** For pages: signed in and set up, or sent to the right place. */
 export const requireLearner = cache(async () => {
   const userId = await getUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/welcome");
   const db = await getDb();
   const learner = await getLearner(db, userId);
   if (!learner) redirect("/onboarding");

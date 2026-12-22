@@ -94,6 +94,18 @@
 }
 .flap { animation: flap 260ms ease-out backwards; animation-delay: calc(var(--i, 0) * 55ms); transform-origin: top; }
 
+/* The two opening screens fade in. */
+@keyframes opening { from { opacity: 0; } to { opacity: 1; } }
+.opening { animation: opening 500ms ease-out; }
+
 @media (prefers-reduced-motion: reduce) {
-  .flap { animation: none; }
+  .flap, .opening { animation: none; }
+}
+
+/* Display settings, saved on the device by src/components/site/display.ts. Sizes scale from the root. */
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="larger"] { font-size: 125%; }
+html[data-motion="less"] *, html[data-motion="less"] *::before, html[data-motion="less"] *::after {
+  animation: none !important;
+  transition: none !important;
 }

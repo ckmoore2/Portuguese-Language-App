@@ -4,7 +4,7 @@ Built from the standards in `STANDARDS.md` and the research below. Learners see 
 
 ## The route to A2
 
-Plan on **150 to 200 hours** of study. Portugal's state courses run up to 150 hours for A1 and A2 together ([AIMA](https://aima.gov.pt/pt/lingua-portuguesa/cursos-de-portugues-lingua-de-acolhimento-pla)). Cambridge suggests 180–200 guided hours for A2, though that's for learners of English ([Cambridge](https://support.cambridgeenglish.org/hc/en-gb/articles/202838506-Guided-learning-hours)). At five hours a week, that is roughly 7 to 9 months. Rumo covers part of it.
+Plan on **150 to 200 hours** of study. Portugal's state courses run up to 150 hours for A1 and A2 together ([AIMA](https://aima.gov.pt/pt/lingua-portuguesa/cursos-de-portugues-lingua-de-acolhimento-pla)). Cambridge suggests 180–200 guided hours for A2, though that's for learners of English ([Cambridge](https://support.cambridgeenglish.org/hc/en-gb/articles/202838506-Guided-learning-hours)). At five hours a week, that is roughly 7 to 9 months. The app covers part of it.
 
 | Stage | Focus | Move on when |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ The stages are our design. No study has tested a complete program for English sp
 
 | When | Do | Roughly |
 | --- | --- | --- |
-| 4–5 days | One Rumo session: recall, lesson, game, break, game, exit check | 20–25 min each |
+| 4–5 days | One app session: recall, lesson, game, break, game, exit check | 20–25 min each |
 | 2 of those days | Replay an older mission, words hidden, a little faster | 10 min |
 | Once | A "Try it in real life" task, or a talk with a Portuguese speaker | 30 min |
 | Once | A short clip from Portugal, with Portuguese captions and then without | 20 min |

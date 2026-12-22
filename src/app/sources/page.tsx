@@ -12,7 +12,7 @@ export default function SourcesPage() {
     <div className="space-y-12">
       <section className="space-y-4">
         <h1>Sources</h1>
-        <p className="max-w-prose">Rumo teaches the Portuguese of Portugal. These are the references to trust when the app, or anyone else, leaves you unsure.</p>
+        <p className="max-w-prose">Mercury 3 Nine teaches the Portuguese of Portugal. These are the references to trust when the app, or anyone else, leaves you unsure.</p>
         <ul className="divide-y border-y">
           {REFERENCES.map((r) => <li key={r.name} className="py-3"><a className="text-lg font-semibold underline" href={r.url} target="_blank" rel="noreferrer">{r.name}</a> <span className="text-muted-foreground">({r.by})</span><p>{r.use}</p></li>)}
         </ul>

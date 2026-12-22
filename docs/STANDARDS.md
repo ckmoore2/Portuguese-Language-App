@@ -26,7 +26,7 @@ If no scoring service is connected, speaking shows as **not measured**. It never
 
 ## Why 80%
 
-Portugal's A2 exam, CIPLE, passes people at 55% overall ([CAPLE](https://caple.letras.ulisboa.pt/exame/2/ciple)). Rumo's rounds are easier to guess than an exam, so 55% here would mean less.
+Portugal's A2 exam, CIPLE, passes people at 55% overall ([CAPLE](https://caple.letras.ulisboa.pt/exame/2/ciple)). The app's rounds are easier to guess than an exam, so 55% here would mean less.
 
 1. With four choices, full credit for the first try and half for the second, blind guessing averages **37.5%**.
 2. To know 55% of the material and guess the rest, a learner scores 0.375 + 0.55 × 0.625 = **72%**. That is the Familiar line.
@@ -35,7 +35,7 @@ Portugal's A2 exam, CIPLE, passes people at 55% overall ([CAPLE](https://caple.l
 
 This is a product decision with its working shown. It is not an official conversion, and nobody has tested it against real CIPLE results. It also lines up with mastery teaching, where 80–90% is the usual bar ([Block and Burns, 1976](http://edt530fall09.pbworks.com/f/block_burns_1976.pdf)); that is a convention, not a proven best value. Where studies checked both, gains on in-class tests mostly faded on standardized exams, so a high score here is not a prediction for CIPLE.
 
-**Why each skill separately?** CAPLE publishes one overall pass mark and no minimum per part. Rumo is stricter on purpose: a learner who reads well but can't follow speech will struggle at a counter.
+**Why each skill separately?** CAPLE publishes one overall pass mark and no minimum per part. The app is stricter on purpose: a learner who reads well but can't follow speech will struggle at a counter.
 
 ## Why speaking uses 60
 
@@ -48,7 +48,7 @@ This is a product decision with its working shown. It is not an official convers
 
 Read 21 December 2026. General information, not legal advice.
 
-| Step | Portuguese needed | Rumo's target |
+| Step | Portuguese needed | App's target |
 | --- | --- | --- |
 | Residency visa | None listed ([visa portal](https://vistos.mne.gov.pt/en/national-visas/necessary-documentation/residency)) | Daily errands |
 | Temporary permit | None in the general conditions ([Law 23/2007](https://pgdlisboa.pt/leis/lei_print_articulado.php?nid=920&tabela=leis)) | Daily errands |
@@ -64,12 +64,12 @@ Three details that are easy to get wrong:
 - **The state's own citizenship test (PaN) is not CIPLE.** Its pass mark is 50% and it has no general speaking part. No sitting was expected in 2026.
 - **The ten years don't start when you apply for a permit.** The rule that counted waiting time was repealed in May 2026.
 
-## Rumo beside the A2 exam
+## The app beside the A2 exam
 
-| CIPLE part | Share | In Rumo | Missing |
+| CIPLE part | Share | In the app | Missing |
 | --- | --- | --- | --- |
 | Reading and writing | 45% | Reading and picture rounds, stories, typed recall | Longer texts, writing whole messages |
 | Listening | 30% | Listening rounds | Longer recordings, several speakers |
 | Speaking | 25% | Speaking rounds, lessons, tutor role-play | A live examiner and a second candidate |
 
-**Meeting every Rumo standard does not mean A2.** The app teaches about 80 words and phrases. Learners of English at A2 usually recognize 1,500 to 2,500 words, and learners of French about 1,650 ([Milton and Alexiou](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf)); we found no figures for Portuguese. The progress page says this to learners.
+**Meeting every app standard does not mean A2.** The app teaches about 80 words and phrases. Learners of English at A2 usually recognize 1,500 to 2,500 words, and learners of French about 1,650 ([Milton and Alexiou](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf)); we found no figures for Portuguese. The progress page says this to learners.
