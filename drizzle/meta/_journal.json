@@ -22,6 +22,20 @@
       "when": 1797936108598,
       "tag": "0002_profile_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797971025715,
+      "tag": "0003_compete",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797979634819,
+      "tag": "0004_match_leavers",
+      "breakpoints": true
     }
   ]
 }

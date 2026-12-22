@@ -10,3 +10,5 @@ export function getRecognizer(): SpeechRecognizer {
   if (process.env.OPENAI_API_KEY) return openAiRecognizer(process.env.OPENAI_API_KEY);
   throw new SpeechNotConfiguredError("Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION, or OPENAI_API_KEY");
 }
+
+export const isSpeechScored = (): boolean => azureConfig() !== null || Boolean(process.env.OPENAI_API_KEY);

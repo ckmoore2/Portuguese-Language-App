@@ -38,7 +38,9 @@ Before calling work done: test, typecheck, lint and build all pass. After UI cha
 8. **Don't store** race, health, immigration status, finances or voice recordings. Don't assume a learner's tastes or experiences from their background.
 9. **Don't save or log translator text.** People paste letters and contracts.
 10. **New data, cookie or outside company?** Update `src/app/privacy/page.tsx`, `exportLearner` and `docs/COMPLIANCE.md` in the same change.
-11. Local mode must stay impossible in production builds (`src/lib/config.ts`).
+11. **Ranked scores are worked out on the server** (`src/lib/compete/engine.ts`). A match's saved state holds the answers: send it to a browser only through `viewOf`/`presentMatch`. Other learners see player names and scores only, never ids, emails or real names.
+12. **Coins are never bought, sold, transferred, cashed out or swapped for prizes.** Players talk through `PHRASES` only.
+13. Local mode must stay impossible in production builds (`src/lib/config.ts`).
 
 ## Map
 | Path | Purpose |
@@ -52,6 +54,10 @@ Before calling work done: test, typecheck, lint and build all pass. After UI cha
 | `src/lib/language/ptpt.ts` | Brazilian-form check, spoken and typed answer matching |
 | `src/components/games/MissionGame.tsx` | The game UI all missions share |
 | `src/components/session/` | Session runner and its steps |
+| `src/lib/compete/` | Games, ratings, leagues, streaks, points and pledges: plain functions, no database |
+| `src/app/compete/`, `src/components/compete/` | Games, leaderboards, pods, coin goals and badges |
+| `src/lib/content/badges.ts`, `trivia.ts` | Badge list; trivia, each question tied to a fact in `facts.ts` |
+| `src/lib/ai/prompts/app-guide.ts` | What the app assistant knows. Update it when a screen changes |
 | `src/app/actions.ts` | Validated server actions |
 | `src/app/auth-actions.ts` | Login, signup, password and account deletion |
 | `src/lib/translate.ts` | Translator, with a second try when Brazilian forms turn up |

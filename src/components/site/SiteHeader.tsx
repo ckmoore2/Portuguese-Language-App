@@ -9,6 +9,7 @@ const NAV = [
   { href: "/", label: "Today" },
   { href: "/translate", label: "Translate" },
   { href: "/tutor", label: "Tutor" },
+  { href: "/compete", label: "Compete" },
   { href: "/progress", label: "Your progress" },
   { href: "/notes", label: "Your notes" },
   { href: "/profile", label: "Profile" },
@@ -30,7 +31,7 @@ export function SiteHeader() {
         {!signedOut && (
           <nav aria-label="Main" className="flex flex-wrap gap-x-5">
             {NAV.map((item) => (
-              <Link key={item.href} href={item.href} aria-current={path === item.href ? "page" : undefined} className="py-1.5 underline-offset-4 hover:underline aria-[current=page]:underline">{item.label}</Link>
+              <Link key={item.href} href={item.href} aria-current={path === item.href || (item.href !== "/" && path.startsWith(`${item.href}/`)) ? "page" : undefined} className="py-1.5 underline-offset-4 hover:underline aria-[current=page]:underline">{item.label}</Link>
             ))}
           </nav>
         )}

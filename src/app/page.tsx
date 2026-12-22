@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { DailyVisit } from "@/components/compete/DailyVisit";
+import { DailyMeter } from "@/components/compete/parts";
 import { Board } from "@/components/session/Board";
 import { buttonVariants } from "@/components/ui/button";
 import { MISSIONS } from "@/lib/content/missions";
 import { REGION_PROFILES } from "@/lib/content/regions";
-import { missionStats } from "@/lib/db/repo";
+import { dailySummary, missionStats } from "@/lib/db/repo";
 import { MISSION_TYPES } from "@/lib/domain";
 import { requireLearner } from "@/lib/learner";
 import { planSession } from "@/lib/session/plan";
@@ -11,7 +13,7 @@ import { PHASE_NAMES } from "@/lib/session/rotation";
 
 export default async function TodayPage() {
   const { db, learner } = await requireLearner();
-  const [plan, stats] = await Promise.all([planSession(db, learner), missionStats(db, learner.id)]);
+  const [plan, stats, today] = await Promise.all([planSession(db, learner), missionStats(db, learner.id), dailySummary(db, learner.id)]);
   const region = REGION_PROFILES[learner.selectedRegion];
   return (
     <div className="space-y-14">
@@ -26,6 +28,11 @@ export default async function TodayPage() {
           </div>
         </div>
         <Board blocks={plan.blocks} />
+      </section>
+      <section className="space-y-4">
+        <DailyVisit />
+        <DailyMeter points={today.points} streak={today.streak} />
+        <Link href="/compete" className={buttonVariants({ size: "lg", variant: "outline" })}>Play a quick game</Link>
       </section>
       <section className="space-y-4">
         <h2>Missions</h2>

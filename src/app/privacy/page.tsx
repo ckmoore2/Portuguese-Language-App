@@ -13,10 +13,12 @@ const STORED = [
   ["Region, level, timeline, goals and an optional name", "To choose lessons and missions", "Needed to provide the app"],
   ["Mission results, words due for review, words you looked up, and mistakes with short quotes from tutor chats", "To plan practice and show progress", "Needed to provide the app"],
   ["Short notes from tutor conversations", "So the tutor remembers your goals", "Our legitimate interest in useful lessons. You can turn this off in settings"],
+  ["Which days you practiced, points, coins, coin goals, badges and your time zone", "To run streaks, badges and daily goals", "Needed to provide the app"],
+  ["If you join the games: a player name you pick from a list, matches, scores, rating, league, pod, pod story lines and whether you checked in by voice", "To run matches, leaderboards and study pods", "Needed to provide a feature you chose to join"],
 ];
 const COMPANIES = [
   ["Supabase", "Accounts and the database", "Everything in the table above"],
-  ["Anthropic, OpenAI or Google, whichever one is switched on", "The tutor and translator", "Your messages, the text you translate, and for the tutor your region, level, timeline, trouble spots and notes"],
+  ["Anthropic, OpenAI or Google, whichever one is switched on", "The tutor, the translator and checking pod story lines", "Your messages, the text you translate, your pod's story lines, and for the tutor your region, level, timeline, trouble spots and notes"],
   ["Microsoft Azure", "Reading Portuguese aloud and scoring speech", "The text to read, and your recording while it's being scored"],
   ["OpenAI", "Backup speech recognition, and finding related notes", "Your recording, or the text of your notes and latest message"],
 ];
@@ -45,6 +47,11 @@ export default async function PrivacyPage() {
         <h2>What we store and why</h2>
         <Table head={["What", "What it's for", "Legal reason"]} rows={STORED} />
         <p>We don&apos;t save voice recordings or the text you translate. We don&apos;t ask about race, health, immigration status or money, and the tutor is told not to note them. Please leave them out of your messages.</p>
+      </section>
+      <section>
+        <h2>What other players see</h2>
+        <p>Nothing, unless you join the games. Then people you play against see your player name, score, rating changes and any ready-made phrase you send. Leaderboards show your player name and results unless you turn that off. Your pod sees your points for the day, whether you checked in, and your story lines.</p>
+        <p>They never see your real name, email, region, notes or recordings. You can leave the games at any time, and that deletes your player data. Matches you shared with others keep your score and rating with no name or account attached, so their results still stand. The same happens if you delete your account. Matches are picked by game, settings and rating, nothing else.</p>
       </section>
       <section>
         <h2>Who else handles your data</h2>

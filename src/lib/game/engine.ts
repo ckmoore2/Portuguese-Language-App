@@ -25,7 +25,7 @@ export interface BuildOptions {
 }
 
 /** Small seeded generator (mulberry32) so a session can be replayed in tests and survive a reload. */
-function seededRandom(seed: number): () => number {
+export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -36,7 +36,7 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-function shuffle<T>(list: readonly T[], random: () => number): T[] {
+export function shuffle<T>(list: readonly T[], random: () => number): T[] {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
