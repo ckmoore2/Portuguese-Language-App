@@ -15,6 +15,8 @@
 
 36 Playwright tests (18 at phone width, 18 at desktop) cover onboarding, full sessions with the break and exit check, all eight missions, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
+GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
+
 ## Not checked yet
 - The tutor chat screen has not been used in a browser. It needs an AI key.
 - Browser tests ran in Chrome only, not in Safari or on a real phone.
