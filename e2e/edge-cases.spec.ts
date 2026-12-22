@@ -1,0 +1,92 @@
+import { expect, test, type Page } from "@playwright/test";
+import { answerRound, button, expectNoSidewaysScroll, record, setUp, spoken, useVoice } from "./helpers";
+
+/** Plays up to the given round of the ticket mission. */
+async function openRound(page: Page, target: number) {
+  await page.goto("/missions/transit_ticket");
+  for (let round = 1; round < target; round++) {
+    await expect(page.getByText(`${round} of 9`)).toBeVisible();
+    await page.evaluate(() => (window.__spoken = window.__spoken.slice(-1)));
+    if (await button(page, "I can't speak right now").count()) await button(page, "I can't speak right now").click();
+    else await answerRound(page);
+    await button(page, "Next").click();
+  }
+  await expect(page.getByText(`${target} of 9`)).toBeVisible();
+}
+
+test("a scored recording keeps its feedback on screen", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await setUp(page);
+  await page.route("**/api/audio/transcribe", (route) =>
+    route.fulfill({ json: { assessment: { basis: "pronunciation", score: 88, transcript: "um recibo", words: [{ word: "um", ok: true }, { word: "recibo", ok: false }] } } }),
+  );
+  await openRound(page, 5);
+  await record(page);
+  await expect(page.getByText("Clear and understood.")).toBeVisible();
+  await expect(page.getByText("88 of 100")).toBeVisible();
+  await expect(page.getByText("(needs work)")).toBeAttached();
+  await expect(button(page, "Record again")).toHaveCount(0);
+});
+
+test("a free answer is sent without the expected words", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await setUp(page);
+  await openRound(page, 9);
+  let body = "";
+  await page.route("**/api/audio/transcribe", (route) => {
+    body = route.request().postDataBuffer()?.toString("latin1") ?? "";
+    return route.fulfill({ json: { transcript: "bom dia" } });
+  });
+  await record(page);
+  await expect(page.getByText(/^Not heard:/)).toBeVisible();
+  expect(body).toContain('name="audio"');
+  expect(body).not.toContain('name="reference"');
+});
+
+test("two misses show the answer, in view", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await setUp(page);
+  await openRound(page, 7);
+  await page.locator("button[aria-pressed]").first().click();
+  await button(page, "Check 1 selected").click();
+  await expect(page.getByText("Not quite. Change your selection and check again.")).toBeVisible();
+  await button(page, "Check 1 selected").click();
+  await expect(page.getByText("Here's the answer. It will come back in your reviews.")).toBeVisible();
+  await expect(button(page, "Next")).toBeInViewport();
+});
+
+test("a Brazilian voice is never used", async ({ page }) => {
+  await useVoice(page, "pt-BR");
+  await setUp(page);
+  await page.goto("/session");
+  await page.getByRole("button", { name: /^Hear/ }).first().click();
+  await expect(page.getByText("This device has no voice from Portugal").first()).toBeVisible();
+  expect(await spoken(page)).toEqual([]);
+  await expectNoSidewaysScroll(page);
+});
+
+test("a blocked microphone explains itself and can be skipped", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("blocked", "NotAllowedError"));
+  });
+  await setUp(page);
+  await page.goto("/session");
+  await button(page, "Record").click();
+  await expect(page.getByText(/^The microphone is blocked/)).toBeVisible();
+  await button(page, "I can't speak right now").click();
+  await expect(page.getByText("Good. Listen for this pattern as you go.")).toBeVisible();
+});
+
+test("saving the plan again keeps one copy of a note", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await setUp(page);
+  for (let i = 0; i < 2; i++) {
+    await page.goto("/onboarding");
+    await page.getByLabel("Anything the tutor should know?").fill("Bringing two kids");
+    await button(page, "Save my plan").click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Rumo a /);
+  }
+  await page.goto("/notes");
+  await expect(page.getByText("Bringing two kids", { exact: true })).toHaveCount(1);
+});

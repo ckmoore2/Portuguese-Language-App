@@ -1,0 +1,50 @@
+import { encodeWav, MAX_SPEECH_SECONDS, WAV_RATE } from "../wav";
+
+export interface Recording {
+  wav: ArrayBuffer;
+  playbackUrl: string;
+}
+
+/** Records with whatever codec the browser has, then converts to the WAV the server needs. */
+export async function startRecording(onLimit: () => void): Promise<{ stop: () => Promise<Recording>; cancel: () => void }> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true } });
+  const recorder = new MediaRecorder(stream);
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (event) => chunks.push(event.data);
+  const finished = new Promise<void>((resolve) => {
+    recorder.onstop = () => resolve();
+  });
+  const timer = window.setTimeout(onLimit, MAX_SPEECH_SECONDS * 1000);
+  const release = () => {
+    window.clearTimeout(timer);
+    if (recorder.state !== "inactive") recorder.stop();
+    stream.getTracks().forEach((track) => track.stop());
+  };
+  recorder.start();
+  return {
+    cancel: release,
+    async stop() {
+      release();
+      await finished;
+      const blob = new Blob(chunks, { type: recorder.mimeType });
+      return { wav: await toWav(await blob.arrayBuffer()), playbackUrl: URL.createObjectURL(blob) };
+    },
+  };
+}
+
+async function toWav(encoded: ArrayBuffer): Promise<ArrayBuffer> {
+  const context = new AudioContext();
+  try {
+    const decoded = await context.decodeAudioData(encoded);
+    const seconds = Math.min(decoded.duration, MAX_SPEECH_SECONDS);
+    const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(seconds * WAV_RATE)), WAV_RATE);
+    const source = offline.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offline.destination);
+    source.start();
+    return encodeWav((await offline.startRendering()).getChannelData(0));
+  } finally {
+    void context.close();
+  }
+}

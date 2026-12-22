@@ -1,0 +1,60 @@
+import type { MissionType, Region } from "@/lib/domain";
+
+/**
+ * A mission is data. The engine turns it into rounds and one component plays them,
+ * so a new game needs a new entry in content/missions.ts and no new code.
+ */
+export const ACTIVITY_KINDS = [
+  "say_item", // app highlights an item -> learner says its name
+  "read_select", // app shows the words -> learner picks the matching picture
+  "hear_select", // app says the item -> learner picks it from the menu
+  "read_order", // app shows a whole order in Portuguese -> learner selects every item
+  "say_order", // app shows an order in English -> learner says it in Portuguese
+  "hear_order", // app says a whole order -> learner selects every item
+] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+export interface MissionItem {
+  id: string;
+  /** What is printed on the menu or board. */
+  label: string;
+  /** How it sits inside a sentence, with its article when it needs one. */
+  phrase: string;
+  /** English for the menu gloss and for English prompts. */
+  en: string;
+  icon: IconName;
+  note?: string;
+  /** Text for speech when the printed form would be misread. */
+  spoken?: string;
+  /** Omitted means every region. */
+  regions?: readonly Region[];
+  /** Dictionary headword, used to build lookup links. */
+  headword: string;
+  /** Source that confirmed this entry on FACTS_CHECKED_ON. Missing means it still needs a native reviewer. */
+  checkedAt?: string;
+}
+
+export interface Objective {
+  id: string;
+  title: string;
+  activities: ReadonlyArray<{ kind: ActivityKind; rounds: number }>;
+}
+
+export interface Mission {
+  type: MissionType;
+  title: string;
+  /** "Mission type" in the brief, e.g. "Utilizing a menu". */
+  skill: string;
+  learningGoal: string;
+  board: string;
+  objectives: readonly Objective[];
+  order: { ptIntro: string; ptClose: string; enIntro: string; enClose: string };
+  items: readonly MissionItem[];
+}
+
+export type IconName =
+  | "espresso" | "milkyCup" | "tallGlass" | "tea" | "juice" | "water" | "beer" | "toast" | "sandwich" | "melt"
+  | "tart" | "soup" | "fish" | "cake" | "pot" | "wine" | "stack" | "sweet"
+  | "ticket" | "roundTrip" | "card" | "calendar" | "clock" | "receipt" | "map" | "plane" | "city" | "train"
+  | "balcony" | "elevator" | "garage" | "kitchen" | "ac" | "heating" | "bed" | "bath" | "washer"
+  | "bandage" | "sun" | "thermometer" | "toothbrush" | "toothpaste" | "syrup" | "eye" | "cream" | "bug";

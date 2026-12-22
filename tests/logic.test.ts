@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { MISSIONS } from "@/lib/content/missions";
+import { MISSION_TYPES, REGIONS } from "@/lib/domain";
+import { accuracy, buildRounds, isCorrectSelection } from "@/lib/game/engine";
+import { ACTIVITY_KINDS } from "@/lib/game/types";
+import { compareWords, findBrazilianForms, transcriptContains } from "@/lib/language/ptpt";
+import { buildRotation, phaseFor, type Phase } from "@/lib/session/rotation";
+import { NEW_CARD, schedule } from "@/lib/session/srs";
+
+describe("pt-PT check", () => {
+  it.each([
+    ["Vou pegar o ônibus", "autocarro"],
+    ["O meu celular", "telemóvel"],
+    ["Estou aprendendo português", "estar a + infinitive"],
+    ["Me chamo Maya", "verb first, then the pronoun (Chamo-me…)"],
+  ])("flags %s", (text, suggestion) => {
+    expect(findBrazilianForms(text).map((f) => f.suggestion)).toContain(suggestion);
+  });
+  it.each(["Chamo-me Maya.", "Estou a aprender.", "Não me lembro.", "Está lindo hoje.", "Se quiser, espere.", "extremamente", "Estou quando posso"])(
+    "accepts %s",
+    (text) => expect(findBrazilianForms(text)).toEqual([]),
+  );
+});
+
+describe("speech matching", () => {
+  it("ignores accents, case and hyphens, and tolerates small recognition slips", () => {
+    expect(transcriptContains("Eu queria uma TOSTA MISTA e um galao por favor", "tosta-mista")).toBe(true);
+    expect(transcriptContains("queria um galão", "galão")).toBe(true);
+    expect(transcriptContains("queria uma torada", "torrada")).toBe(true);
+  });
+  it("does not accept a different item", () => {
+    expect(transcriptContains("queria um chá", "café")).toBe(false);
+    expect(transcriptContains("uma meia de água", "meia de leite")).toBe(false);
+    expect(transcriptContains("um bilhete para o centro", "bilhete para o aeroporto")).toBe(false);
+  });
+  it("scores a partial reading", () => {
+    expect(compareWords("um pastel de nata", "um pastel")).toMatchObject({ score: 50 });
+    expect(compareWords("um café", "").score).toBe(0);
+  });
+});
+
+describe("game engine", () => {
+  const cases = MISSION_TYPES.flatMap((type) => REGIONS.flatMap((region) => [1, 5].map((scaffolding) => ({ type, region, scaffolding }))));
+  it.each(cases)("$type in $region at support $scaffolding is always winnable", ({ type, region, scaffolding }) => {
+    for (let seed = 0; seed < 40; seed++) {
+      const rounds = buildRounds(MISSIONS[type], { region, scaffolding, seed });
+      expect(new Set(rounds.map((r) => r.kind))).toEqual(new Set(ACTIVITY_KINDS));
+      expect(new Set(rounds.map((r) => r.id)).size).toBe(rounds.length);
+      for (const round of rounds) {
+        expect(new Set(round.targetIds).size).toBe(round.targetIds.length);
+        expect(new Set(round.optionIds).size).toBe(round.optionIds.length);
+        for (const id of round.targetIds) expect(round.optionIds).toContain(id);
+        expect(round.optionIds.length).toBeGreaterThan(round.targetIds.length);
+        expect(isCorrectSelection(round, round.targetIds)).toBe(true);
+        expect(round.spoken.length).toBeLessThanOrEqual(400);
+      }
+    }
+  });
+  it("asks weak items first and repeats exactly for the same seed", () => {
+    const options = { region: "porto", scaffolding: 4, seed: 9, weakItemIds: ["francesinha"] } as const;
+    const rounds = buildRounds(MISSIONS.cascading_cafe, options);
+    expect(rounds[0].targetIds).toEqual(["francesinha"]);
+    expect(buildRounds(MISSIONS.cascading_cafe, options)).toEqual(rounds);
+  });
+  it("rejects missing and extra selections", () => {
+    expect(isCorrectSelection({ targetIds: ["a", "b"] }, ["a"])).toBe(false);
+    expect(isCorrectSelection({ targetIds: ["a"] }, ["a", "b"])).toBe(false);
+  });
+  it("leaves self-rated rounds out of accuracy", () => {
+    expect(accuracy([1, null, 0.5])).toBe(0.75);
+    expect(accuracy([null])).toBeNull();
+  });
+});
+
+describe("rotation", () => {
+  it("puts a break between rounds and never runs two games or lessons back to back", () => {
+    for (const phase of [1, 2, 3, 4] as Phase[]) {
+      for (const tutorAvailable of [true, false]) {
+        const kinds = buildRotation({ phase, step: 5, missions: MISSION_TYPES, dueReviews: 3, tutorAvailable }).map((b) => b.kind);
+        expect(kinds[0]).toBe("review");
+        expect(kinds).toContain("game");
+        expect(kinds).toContain("fact");
+        expect(kinds.slice(1, -1)).toContain("break");
+        kinds.forEach((kind, i) => i && expect(kind).not.toBe(kinds[i - 1]));
+        if (!tutorAvailable) expect(kinds).not.toContain("tutor");
+      }
+    }
+  });
+  it("moves through phases, and lets experienced learners start further on", () => {
+    expect([0, 3, 8, 15].map((n) => phaseFor(n, "A0"))).toEqual([1, 2, 3, 4]);
+    expect(phaseFor(0, "B1")).toBe(3);
+  });
+});
+
+describe("spaced recall", () => {
+  it("widens after hits and resets to tomorrow after a miss", () => {
+    const now = new Date("2026-01-01T00:00:00Z");
+    const first = schedule(NEW_CARD, true, now);
+    const second = schedule(first, true, now);
+    const third = schedule(second, true, now);
+    expect([first, second, third].map((c) => c.intervalDays)).toEqual([1, 3, 7]);
+    const missed = schedule(third, false, now);
+    expect(missed.intervalDays).toBe(1);
+    expect(missed.ease).toBeLessThan(third.ease);
+    expect(missed.dueAt.toISOString()).toBe("2026-01-02T00:00:00.000Z");
+  });
+});
