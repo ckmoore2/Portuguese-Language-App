@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { completeMission } from "@/app/actions";
+import { SkillScoreList, VerdictLine } from "@/components/SkillScores";
 import { SpeakButton, SpeakLine, VoiceNotice } from "@/components/audio/SpeakButton";
 import { SpeakingPad, type SpeakingResult } from "@/components/audio/SpeakingPad";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,8 @@ import { REGION_PROFILES } from "@/lib/content/regions";
 import { dictionaryLinks } from "@/lib/content/sources";
 import type { MissionType, Region } from "@/lib/domain";
 import { buildRounds, isCorrectSelection, isOrder, isSpoken, scoreForMisses, type Round } from "@/lib/game/engine";
-import type { ActivityKind, MissionItem } from "@/lib/game/types";
+import type { ActivityKind, CompletedRound, MissionItem } from "@/lib/game/types";
+import { judgeMission } from "@/lib/standards";
 import { cn } from "@/lib/utils";
 import { ItemArt } from "./ItemArt";
 
@@ -23,7 +25,7 @@ export interface MissionGameProps {
   weakItemIds: readonly string[];
   seed: number;
   doneLabel: string;
-  onDone: () => void;
+  onDone: (rounds: CompletedRound[]) => void;
 }
 
 const INSTRUCTIONS: Record<ActivityKind, string> = {
@@ -36,9 +38,7 @@ const INSTRUCTIONS: Record<ActivityKind, string> = {
 };
 const MISSES_BEFORE_ANSWER = 2;
 
-interface RoundResult {
-  kind: ActivityKind;
-  itemIds: string[];
+interface RoundResult extends CompletedRound {
   score: 0 | 0.5 | 1 | null;
 }
 
@@ -311,6 +311,8 @@ function Summary({ missionType, doneLabel, onDone, results, replayed }: MissionG
   }, []);
 
   const missed = [...new Set(results.filter((r) => r.score !== null && r.score < 1).flatMap((r) => r.itemIds))].map(findItem);
+  const { skills, verdict } = judgeMission(results);
+  const { realLife } = MISSIONS[missionType];
   return (
     <section className="space-y-5">
       <h2>{MISSIONS[missionType].title} complete</h2>
@@ -320,6 +322,8 @@ function Summary({ missionType, doneLabel, onDone, results, replayed }: MissionG
         {saved && saved !== "error" && (saved.accuracy === null ? "Practice saved. Nothing was graded this time." : `You got ${Math.round(saved.accuracy * 100)}% on graded rounds.`)}
       </p>
       {saved === "error" && <Button variant="outline" onClick={save}>Save again</Button>}
+      <VerdictLine what="mission" verdict={verdict} />
+      <SkillScoreList skills={skills} />
       {missed.length > 0 && (
         <div className="space-y-2">
           <h3>Coming back for review</h3>
@@ -332,7 +336,12 @@ function Summary({ missionType, doneLabel, onDone, results, replayed }: MissionG
           </ul>
         </div>
       )}
-      <Button size="lg" disabled={saved === null} onClick={onDone}>{doneLabel}</Button>
+      <div className="space-y-2 border-l-4 border-sun bg-card p-5">
+        <h3>Try it in real life</h3>
+        <p className="max-w-prose"><strong>In Portugal:</strong> {realLife.inPortugal}</p>
+        <p className="max-w-prose"><strong>Anywhere else:</strong> {realLife.anywhere}</p>
+      </div>
+      <Button size="lg" disabled={saved === null} onClick={() => onDone(results)}>{doneLabel}</Button>
     </section>
   );
 }

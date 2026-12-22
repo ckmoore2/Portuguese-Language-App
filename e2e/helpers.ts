@@ -93,6 +93,29 @@ export async function answerRound(page: Page) {
   if (kind.includes("everything")) await page.getByRole("button", { name: /^Check \d/ }).click();
 }
 
+/** Types each word from memory. The first one needs the hint; the rest are right, without accents. */
+export async function typeRecall(page: Page, title: "Quick recall" | "Exit check") {
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  const total = Number((await page.getByText(/\d+ of \d+\.$/).innerText()).match(/of (\d+)\.$/)![1]);
+  for (let n = 1; n <= total; n++) {
+    await expect(page.getByText(new RegExp(`${n} of ${total}\\.$`))).toBeVisible();
+    const english = await page.locator("p.font-board").innerText();
+    const field = page.getByLabel("In Portuguese");
+    if (n === 1) {
+      await field.fill("xyz");
+      await page.keyboard.press("Enter");
+      await expect(page.getByText(/^Not quite\. It starts like this:/)).toBeVisible();
+    }
+    const { phrase } = ITEMS.find((item) => item.en === english)!;
+    await field.fill(phrase.normalize("NFD").replace(/\p{M}/gu, ""));
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(n === 1 ? "Right, with a hint. You'll see it again tomorrow." : "That's right.", { exact: true })).toBeVisible();
+    await expect(page.locator("li [lang='pt-PT']")).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await button(page, "Next").click();
+  }
+}
+
 /** Plays all nine rounds with no mistakes, checking the layout as it goes. */
 export async function playMission(page: Page, title: string) {
   for (let round = 1; round <= 9; round++) {

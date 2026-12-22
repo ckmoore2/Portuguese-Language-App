@@ -18,7 +18,9 @@ export type Block =
   | { kind: "game"; mission: MissionType }
   | { kind: "tutor"; mode: "roleplay" | "journal"; mission: MissionType }
   | { kind: "fact"; index: number }
-  | { kind: "break"; minutes: number };
+  | { kind: "break"; minutes: number }
+  /** Typed recall of today's words, once other things have come between. */
+  | { kind: "check" };
 
 export const PHASE_NAMES: Record<Phase, string> = {
   1: "Foundation",
@@ -64,6 +66,6 @@ export function buildRotation(input: RotationInput): Block[] {
   } else {
     blocks.push({ kind: "game", mission: missionAt(1) });
   }
-  blocks.push({ kind: "fact", index: step + 1 });
+  blocks.push({ kind: "check" }, { kind: "fact", index: step + 1 });
   return blocks;
 }

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { STORIES } from "@/lib/content/stories";
 import { MISSIONS } from "@/lib/content/missions";
-import { button, expectNoSidewaysScroll, playMission, recordAndSelfCheck, setUp, spoken, useVoice } from "./helpers";
+import { button, expectNoSidewaysScroll, playMission, recordAndSelfCheck, setUp, spoken, typeRecall, useVoice } from "./helpers";
 
 let crashes: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -58,23 +58,40 @@ for (const { level, opener } of [
     await button(page, "Continue").click();
 
     await playMission(page, "Next Stop");
-    await button(page, "Next: Life in Portugal").click();
+    await button(page, "Next: Exit check").click();
+    await typeRecall(page, "Exit check");
     await button(page, "Continue").click();
     await expect(page.getByRole("heading", { name: "That's enough for today" })).toBeVisible();
+    // Speech has no scoring service here, so it must read as unmeasured, not as a pass
+    await expect(page.getByText("You met the session standard in everything that was measured.")).toBeVisible();
+    await expect(page.getByText("Not measured this time")).toHaveCount(1);
     await page.getByRole("link", { name: "Back to today" }).click();
     await expect(page.getByText("Played once, best 100%")).toHaveCount(2);
   });
 }
 
-test("all four missions can be played from the Today page", async ({ page }) => {
-  await setUp(page, { region: "Setúbal and Costa Azul" });
-  for (const { title } of Object.values(MISSIONS)) {
+for (const { title } of Object.values(MISSIONS)) {
+  test(`${title} can be played from the Today page`, async ({ page }) => {
+    await setUp(page, { region: "Setúbal and Costa Azul" });
     await page.getByRole("link", { name: title }).click();
     await playMission(page, title);
     await button(page, "Back to today").click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Rumo a /);
-  }
-  await expect(page.getByText("Played once, best 100%")).toHaveCount(4);
+    await expect(page.getByText("Played once, best 100%")).toHaveCount(1);
+  });
+}
+
+test("progress shows levels, legal requirements and what is unmeasured", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/missions/market_day");
+  await playMission(page, "Market Day");
+  await expect(page.getByText("You met the mission standard in everything that was measured.")).toBeVisible();
+  await page.getByRole("link", { name: "Your progress" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your progress" })).toBeVisible();
+  await expect(page.getByText("Needs more rounds")).toHaveCount(2);
+  await expect(page.getByText("Not measured yet")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Permanent or EU long-term residence" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
 });
 
 test("a listening round says its prompt once", async ({ page }) => {

@@ -1,12 +1,12 @@
 import "server-only";
 import { z } from "zod";
+import { SPEECH_PASS_SCORE } from "@/lib/standards";
 import {
   NoSpeechError, SPEECH_LOCALE, SpeechServiceError,
   type SpeechAssessment, type SpeechRate, type SpeechRecognizer, type SpeechSynthesizer,
 } from "./types";
 
 const TIMEOUT_MS = 20_000;
-const WORD_PASS = 60;
 const DEFAULT_VOICE = "pt-PT-RaquelNeural";
 
 interface AzureConfig {
@@ -90,7 +90,7 @@ export function parseAssessment(raw: unknown): SpeechAssessment {
     words: (best.Words ?? []).map((word) => {
       const detail = word.PronunciationAssessment ?? word;
       const error = detail.ErrorType ?? "None";
-      return { word: word.Word, ok: error === "None" && (detail.AccuracyScore ?? 0) >= WORD_PASS };
+      return { word: word.Word, ok: error === "None" && (detail.AccuracyScore ?? 0) >= SPEECH_PASS_SCORE };
     }),
   };
 }

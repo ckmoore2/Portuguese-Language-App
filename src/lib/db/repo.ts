@@ -1,8 +1,9 @@
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
-import { NEW_CARD, schedule } from "@/lib/session/srs";
+import type { CompletedRound } from "@/lib/game/types";
+import { NEW_CARD, schedule, type Recall } from "@/lib/session/srs";
 import type { Db } from "./client";
-import { gameProgress, learningEvents, pedagogyProfile, reviewCards, userContext, users, type CompletedRound } from "./schema";
+import { gameProgress, learningEvents, pedagogyProfile, reviewCards, userContext, users } from "./schema";
 
 /**
  * Every query lives here and every function takes userId, because the server connection
@@ -160,7 +161,26 @@ export async function missionStats(db: Db, userId: string) {
     .groupBy(gameProgress.missionType);
 }
 
-export async function gradeCards(db: Db, userId: string, outcomes: ReadonlyMap<string, boolean>, now = new Date()) {
+/** Newest first. 60 missions is more than the standards ever look back over. */
+export async function recentPlays(db: Db, userId: string, limit = 60) {
+  return db
+    .select({ completedAt: gameProgress.completedAt, rounds: gameProgress.objectivesCompleted })
+    .from(gameProgress)
+    .where(eq(gameProgress.userId, userId))
+    .orderBy(desc(gameProgress.completedAt))
+    .limit(limit);
+}
+
+/** Item ids whose next review is at least `days` away, which means they were recalled on several days. */
+export async function keptItemIds(db: Db, userId: string, days: number): Promise<string[]> {
+  const rows = await db
+    .select({ itemId: reviewCards.itemId })
+    .from(reviewCards)
+    .where(and(eq(reviewCards.userId, userId), gte(reviewCards.intervalDays, days)));
+  return rows.map((row) => row.itemId);
+}
+
+export async function gradeCards(db: Db, userId: string, outcomes: ReadonlyMap<string, Recall>, now = new Date()) {
   if (outcomes.size === 0) return;
   const ids = [...outcomes.keys()];
   const existing = await db
@@ -171,7 +191,7 @@ export async function gradeCards(db: Db, userId: string, outcomes: ReadonlyMap<s
   const rows = ids.map((itemId) => ({
     userId,
     itemId,
-    ...schedule(byId.get(itemId) ?? NEW_CARD, outcomes.get(itemId) === true, now),
+    ...schedule(byId.get(itemId) ?? NEW_CARD, outcomes.get(itemId) ?? false, now),
   }));
   await db
     .insert(reviewCards)

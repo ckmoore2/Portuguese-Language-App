@@ -103,6 +103,30 @@ export function transcriptContains(transcript: string, phrase: string): boolean 
   return false;
 }
 
+const ARTICLES = new Set(["um", "uma", "uns", "umas", "o", "a", "os", "as"]);
+
+export type TypedResult = "right" | "article" | "wrong";
+
+/**
+ * Grades a typed answer. Missing accents and one slip in a longer word are fine, because the correct
+ * spelling is always shown afterwards. A wrong or missing article is reported, not failed.
+ */
+export function checkTyped(answer: string, phrase: string): TypedResult {
+  const split = (text: string) => normalize(text).split(" ").filter(Boolean);
+  const content = (words: string[]) => words.filter((word) => !ARTICLES.has(word));
+  const [typed, wanted] = [split(answer), split(phrase)];
+  const [typedContent, wantedContent] = [content(typed), content(wanted)];
+  const same = typedContent.length === wantedContent.length && wantedContent.every((word, i) => similarity(word, typedContent[i]) >= WORD_MATCH);
+  if (!same || wantedContent.length === 0) return "wrong";
+  const articles = (words: string[]) => words.filter((word) => ARTICLES.has(word)).join(" ");
+  return articles(typed) === articles(wanted) ? "right" : "article";
+}
+
+/** First letters with a gap for the rest: "um galão" becomes "u… g…". */
+export function firstLetters(phrase: string): string {
+  return phrase.split(" ").map((word) => (word.length > 1 ? `${word[0]}…` : word)).join(" ");
+}
+
 export interface WordMatch {
   word: string;
   ok: boolean;

@@ -43,7 +43,9 @@ Before calling work done: test, typecheck, lint and build all pass. After UI cha
 | `src/lib/game/engine.ts` | Turns a mission into rounds; grading |
 | `src/lib/session/` | Rotation engine, phases, spaced recall |
 | `src/lib/memory/` | Tutor briefing (retriever) and post-session notes (synthesizer) |
-| `src/lib/language/ptpt.ts` | Brazilian-form check, spoken-answer matching |
+| `src/lib/standards.ts` | Pass marks and skill levels; keep in step with `docs/STANDARDS.md` |
+| `src/lib/content/residence.ts` | Portugal's language rules and the weekly plan, with sources |
+| `src/lib/language/ptpt.ts` | Brazilian-form check, spoken and typed answer matching |
 | `src/components/games/MissionGame.tsx` | The game UI all missions share |
 | `src/components/session/` | Session runner and its steps |
 | `src/app/actions.ts` | Validated server actions |

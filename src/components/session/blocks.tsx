@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { completeReview, recordLookups } from "@/app/actions";
 import { SpeakButton, SpeakLine } from "@/components/audio/SpeakButton";
 import { SpeakingPad } from "@/components/audio/SpeakingPad";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { FACTS_CHECKED_ON, type Fact } from "@/lib/content/facts";
 import type { Lesson } from "@/lib/content/lessons";
 import type { MissionItem } from "@/lib/game/types";
 import type { Story } from "@/lib/content/stories";
+import { acceptedPhrases } from "@/lib/content/missions";
+import { checkTyped, firstLetters } from "@/lib/language/ptpt";
 import { cn } from "@/lib/utils";
 
 interface StepProps {
@@ -138,33 +142,63 @@ export function BreakView({ minutes, seed, onDone }: StepProps & { minutes: numb
   return (
     <section className="space-y-6">
       <h2>Take a break</h2>
-      <p className="max-w-prose">{REST_IDEAS[seed % REST_IDEAS.length]} Rest gives new words time to settle.</p>
+      <p className="max-w-prose">{REST_IDEAS[seed % REST_IDEAS.length]} Coming back to words after a gap is what helps them stick.</p>
       <p role="timer" aria-label={`${clock} left`} className="font-board text-8xl font-semibold tabular-nums">{clock}</p>
       <Button size="lg" variant={left === 0 ? "default" : "outline"} onClick={onDone}>{left === 0 ? "Start the next part" : "I'm ready now"}</Button>
     </section>
   );
 }
 
-export function ReviewView({ items, onDone }: StepProps & { items: MissionItem[] }) {
+const RECALL_TEXT = {
+  earlier: { title: "Quick recall", intro: "These are due from earlier days." },
+  today: { title: "Exit check", intro: "These are from today. They'll come back tomorrow, too." },
+};
+const RECALL_FEEDBACK = {
+  right: "That's right.",
+  article: "Right word. Check the little word in front of it.",
+  hinted: "Right, with a hint. You'll see it again tomorrow.",
+  wrong: "Here it is. You'll see it again tomorrow.",
+};
+
+/** Typed recall. Producing the word is harder than recognizing it, and it is the only writing practice in the app. */
+export function ReviewView({ items, source, onDone }: { items: MissionItem[]; source: keyof typeof RECALL_TEXT; onDone: (remembered: boolean[]) => void }) {
   const [index, setIndex] = useState(0);
-  const [shown, setShown] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [hinted, setHinted] = useState(false);
+  const [outcome, setOutcome] = useState<keyof typeof RECALL_FEEDBACK | null>(null);
   const [results, setResults] = useState<Array<{ itemId: string; remembered: boolean }>>([]);
   const [failed, setFailed] = useState(false);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const item = items[index];
+  const { title, intro } = RECALL_TEXT[source];
+
+  useEffect(() => {
+    if (outcome) nextButton.current?.focus();
+  }, [outcome]);
 
   async function save(all: typeof results) {
     setFailed(false);
     try {
       await completeReview(all);
-      onDone();
+      onDone(all.map((result) => result.remembered));
     } catch {
       setFailed(true);
     }
   }
-  function grade(remembered: boolean) {
-    const all = [...results, { itemId: item.id, remembered }];
+  function check(event: React.FormEvent) {
+    event.preventDefault();
+    const attempts = acceptedPhrases(item).map((phrase) => checkTyped(answer, phrase));
+    const result = attempts.includes("right") ? "right" : attempts.includes("article") ? "article" : "wrong";
+    if (result !== "wrong") setOutcome(hinted ? "hinted" : result);
+    else if (hinted) setOutcome("wrong");
+    else setHinted(true);
+  }
+  function next() {
+    const all = [...results, { itemId: item.id, remembered: outcome === "right" || outcome === "article" }];
     setResults(all);
-    setShown(false);
+    setOutcome(null);
+    setHinted(false);
+    setAnswer("");
     setIndex(index + 1);
     if (index + 1 === items.length) void save(all);
   }
@@ -173,23 +207,35 @@ export function ReviewView({ items, onDone }: StepProps & { items: MissionItem[]
     return failed ? (
       <section className="space-y-4">
         <h2>Your review wasn&apos;t saved</h2>
-        <div className="flex gap-3"><Button onClick={() => save(results)}>Save again</Button><Button variant="ghost" onClick={onDone}>Continue without saving</Button></div>
+        <div className="flex gap-3"><Button onClick={() => save(results)}>Save again</Button><Button variant="ghost" onClick={() => onDone(results.map((r) => r.remembered))}>Continue without saving</Button></div>
       </section>
     ) : <p>Saving…</p>;
   }
   return (
     <section className="space-y-6">
-      <header className="space-y-2"><h2>Quick recall</h2><p>Say it in Portuguese before you look. {index + 1} of {items.length}.</p></header>
+      <header className="space-y-2"><h2>{title}</h2><p>{intro} Say each one, then type it. {index + 1} of {items.length}.</p></header>
       <p className="font-board text-4xl font-semibold">{item.en}</p>
-      {shown ? (
-        <>
+      {outcome ? (
+        <div aria-live="polite" className="space-y-4">
+          <p className="font-semibold">{RECALL_FEEDBACK[outcome]}</p>
           <ul><Line pt={item.phrase} en={item.note ?? ""} /></ul>
-          <div className="flex flex-wrap gap-3">
-            <Button size="lg" onClick={() => grade(true)}>I knew it</Button>
-            <Button size="lg" variant="outline" onClick={() => grade(false)}>Not yet</Button>
+          <Button ref={nextButton} size="lg" onClick={next}>Next</Button>
+        </div>
+      ) : (
+        <form key={item.id} onSubmit={check} className="max-w-md space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="recall">In Portuguese</Label>
+            <Input id="recall" lang="pt-PT" autoFocus autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={80}
+              className="h-12 bg-card text-lg md:text-lg" value={answer} onChange={(e) => setAnswer(e.target.value)} />
+            <p className="text-sm text-muted-foreground">Accents are optional here. You&apos;ll see the correct spelling.</p>
           </div>
-        </>
-      ) : <Button size="lg" onClick={() => setShown(true)}>Show the Portuguese</Button>}
+          <p aria-live="polite">{hinted && <>Not quite. It starts like this: <strong lang="pt-PT">{firstLetters(item.phrase)}</strong></>}</p>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" size="lg" disabled={!answer.trim()}>Check</Button>
+            <Button type="button" size="lg" variant="outline" onClick={() => setOutcome("wrong")}>Show me</Button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

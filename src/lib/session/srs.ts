@@ -1,13 +1,22 @@
-/** Spaced recall. A deliberately small SM-2 variant: miss = see it tomorrow, hit = wait longer. */
+/**
+ * Spaced recall. A deliberately small SM-2 variant: miss = see it tomorrow, hit = wait longer.
+ * A hit before the card is due changes nothing: getting a word right twice in one sitting shows it is
+ * fresh, not that it has stuck. Neither does picking it from a list, which can be a lucky guess.
+ */
+export type Recall = boolean | "recognized";
+
 export interface CardState {
   intervalDays: number;
   ease: number;
+  dueAt?: Date;
 }
 
 export const NEW_CARD: CardState = { intervalDays: 0, ease: 2.3 };
 const DAY_MS = 86_400_000;
 
-export function schedule(card: CardState, remembered: boolean, now: Date): CardState & { dueAt: Date } {
+export function schedule(card: CardState, recall: Recall, now: Date): CardState & { dueAt: Date } {
+  const remembered = recall !== false;
+  if (remembered && card.dueAt && (recall === "recognized" || card.dueAt > now)) return { intervalDays: card.intervalDays, ease: card.ease, dueAt: card.dueAt };
   const ease = Math.min(2.8, Math.max(1.3, card.ease + (remembered ? 0.05 : -0.2)));
   const intervalDays = !remembered
     ? 1
