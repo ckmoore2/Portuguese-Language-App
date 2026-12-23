@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { OUTLINES, OUTLINES_READ_ON } from "@/lib/content/curriculum";
+import { LOOM } from "@/lib/content/loom";
+import { loomReviews } from "@/lib/db/repo";
 import { findLesson } from "@/lib/content/lessons";
 import { MISSIONS } from "@/lib/content/missions";
 import { findStory } from "@/lib/content/stories";
@@ -32,7 +34,10 @@ const LEVELS = [
 
 export default async function LearnPage() {
   const { db, learner } = await requireLearner();
-  const { path, study } = await pathWithPlays(db, learner);
+  const [{ path, study }, listening] = await Promise.all([pathWithPlays(db, learner), loomReviews(db, learner.id)]);
+  const now = new Date();
+  const cardsDue = listening.filter(card => card.dueAt <= now).length;
+  const loomScore = study.find(row => row.itemId === LOOM.id)?.best;
   const due = dueLessons(study, new Date()).filter(id => findLesson(id)).slice(0, 3);
   const tried = new Set(study.map((row) => row.itemId));
 
@@ -49,6 +54,16 @@ export default async function LearnPage() {
           <p>Try these again from memory. Your oldest reviews come first.</p>
           <ul className="space-y-2">{due.map(id => <Item key={id} what="Review" href={`/learn/lesson/${id}`} title={findLesson(id)!.title} note="" />)}</ul>
         </section>}
+      </section>
+      <section id="loom" className="space-y-3 rounded-xl bg-kiosk p-5 text-white sm:p-8">
+        <p className="font-semibold text-sun">Daily listening · About 20 minutes</p>
+        <h2 className="text-white">{LOOM.title}</h2>
+        <p className="max-w-prose">Hear the small words that hold a sentence together. Spot familiar endings, repeat a short passage and retell it in your own words.</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/learn/lesson/loom" className="rounded-lg bg-sun px-4 py-3 font-semibold text-kiosk-deep hover:underline">Start Loom practice</Link>
+          {cardsDue > 0 && <span>{cardsDue} listening {cardsDue === 1 ? "card" : "cards"} due</span>}
+          {loomScore != null && <span>Best check · {percent(loomScore)}</span>}
+        </div>
       </section>
       {LEVELS.map(({ level, title, intro }) => (
         <section key={level} className="space-y-4">

@@ -178,3 +178,33 @@ test("starting point opens a workshop and saves its result", async ({ page }) =>
   await expect(card).toContainText("3 of 3 tracked goals");
   await expectNoSidewaysScroll(page);
 });
+
+test("Loom audio, shadowing, three retellings and scored check", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/learn/lesson/loom");
+  await expect(page.getByText("na pasta", { exact: true })).not.toBeVisible();
+  await button(page, "Play listening card").click();
+  await expect.poll(() => spoken(page)).toContain("na pasta");
+  for (let i = 0; i < 7; i++) {
+    await button(page, "Reveal words").click();
+    await button(page, i ? "I remembered" : "Review tomorrow").click();
+  }
+  await button(page, "Save and listen").click();
+  await button(page, "Hear the full passage").click();
+  await expect.poll(async () => (await spoken(page)).at(-1)).toContain("fala comigo");
+  await button(page, "Make three sentences").click();
+  for (let i = 1; i <= 3; i++) await page.getByLabel(`Sentence ${i} ready`).check();
+  await page.clock.install();
+  await button(page, "Practice from memory").click();
+  for (const seconds of [60, 45, 30]) {
+    await expect(page.getByRole("timer")).toHaveText(`${seconds} s`);
+    await button(page, "Start timer").click();
+    await page.clock.fastForward(seconds * 1000 + 500);
+    await expect(page.getByRole("timer")).toHaveText("0 s");
+    if (seconds !== 30) await button(page, "Next round").click();
+  }
+  await button(page, "Start final check").click();
+  await answerPractice(page, findLesson("loom")!, { alreadyStarted: true });
+  await expect(page.locator("#loom")).toContainText("Best check");
+  await expectNoSidewaysScroll(page);
+});

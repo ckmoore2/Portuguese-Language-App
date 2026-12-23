@@ -132,3 +132,9 @@ Before a hosted pilot, follow README's Supabase setup in a separate staging proj
 3. With the operator's approval, test a short synthetic tutor turn and an Azure recording from a consenting adult. Check the voice is pt-PT and distinguish a pronunciation score from transcription. Record outcomes without recording participant content or secrets.
 4. Have a teacher from Portugal review the examples, alternate answers, listening pace, readings and proposed levels in `src/lib/content/extensions.ts` and `src/lib/content/advanced.ts`. Review the advanced tasks with learners before advertising course coverage.
 5. Assign the operational roles in COMPLIANCE.md. Confirm the public operator details and have the final notices and terms reviewed before opening registration.
+
+### The Loom of Language
+
+Today and Lessons link to `/learn/lesson/loom`. The starter session draws five connecting-word cards and two cognate cards from a bank of 28, then uses one passage for shadowing, three sentence prompts, optional 60/45/30-second retellings and a four-question check. The 20 minutes are a suggested pace. No microphone or AI key is required. Playback needs a Portugal voice on the device or the configured speech provider.
+
+Self-ratings are saved after the seventh card. The existing review scheduler stores these under the `loom:` prefix, separate from mission recall and mastery counts. The final check uses the normal lesson score and review schedule. The learner's spoken responses are never captured. No schema change is needed for this module.
