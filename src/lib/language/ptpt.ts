@@ -71,7 +71,8 @@ export function normalize(text: string): string {
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+    .trim()
+    .replace(/\be mail\b/g, "email"); // both spellings are in use
 }
 
 function editDistance(a: string, b: string): number {

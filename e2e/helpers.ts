@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import type { Lesson } from "@/lib/content/lessons";
 import { MISSIONS } from "@/lib/content/missions";
 import type { MissionItem } from "@/lib/game/types";
 
@@ -128,4 +129,32 @@ export async function playMission(page: Page, title: string) {
   }
   await expect(page.getByRole("heading", { name: `${title} complete` })).toBeVisible();
   await expect(page.getByText("You got 100% on graded rounds.")).toBeVisible();
+}
+
+/** From the end of a lesson: does its practice correctly, or with one miss at the start. */
+export async function answerPractice(page: Page, lesson: Lesson, { missFirst = false } = {}) {
+  await button(page, "Practice this pattern").click();
+  for (const [index, exercise] of lesson.practice.entries()) {
+    await expect(page.getByText(new RegExp(`${index + 1} of ${lesson.practice.length}\\.$`))).toBeVisible();
+    if (exercise.kind === "choose") {
+      if (missFirst && index === 0) {
+        await button(page, exercise.wrong[0]).click();
+        await expect(page.getByText(`Not quite. ${exercise.rule}`)).toBeVisible();
+      }
+      await button(page, exercise.answer).click();
+    } else if (exercise.kind === "build") {
+      const words = exercise.pt.replace(/[.,!?]/g, "").split(" ");
+      const bank = page.getByRole("group", { name: "Words to use" });
+      for (const [i, word] of words.entries()) await bank.getByRole("button", { name: i === 0 ? word.toLowerCase() : word, exact: true, disabled: false }).first().click();
+      await button(page, "Check").click();
+    } else {
+      await page.getByLabel("In Portuguese").fill(exercise.pt.normalize("NFD").replace(/\p{M}/gu, ""));
+      await page.keyboard.press("Enter");
+    }
+    await expect(page.getByText(missFirst && index === 0 ? "Right on the second try." : "That's right.", { exact: true })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await button(page, "Next").click();
+  }
+  await expect(page.getByText("That meets the standard for this pattern.")).toBeVisible();
+  await button(page, "Continue").click();
 }

@@ -98,6 +98,12 @@ export function judgeMission(rounds: readonly ScoredRound[]): { skills: SkillSco
   return { skills, verdict: verdictFor(SKILLS.map((skill) => skills[skill].score)) };
 }
 
+/** For moving on: listening and reading must both be graded and good enough. Speaking counts only if it could be scored. */
+export function missionMeetsStandard(rounds: readonly ScoredRound[]): boolean {
+  const { speech, listening, visual } = scoreSkills(rounds);
+  return (listening.score ?? 0) >= STANDARD && (visual.score ?? 0) >= STANDARD && (speech.score ?? 1) >= STANDARD;
+}
+
 export interface SessionEvidence {
   rounds: readonly ScoredRound[];
   /** Recall of words due from earlier days. Empty when nothing was due. */

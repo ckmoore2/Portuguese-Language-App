@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { percent } from "@/components/SkillScores";
 import { buttonVariants } from "@/components/ui/button";
+import { FREE_RESOURCES, RESOURCES_CHECKED_ON } from "@/lib/content/free-resources";
 import { itemsForRegion, MISSIONS } from "@/lib/content/missions";
 import { CIPLE_URL, EXAM_PARTS, RESIDENCE_STEPS, RULES_CHECKED_ON, WEEKLY_PLAN } from "@/lib/content/residence";
 import { keptItemIds, recentPlays } from "@/lib/db/repo";
@@ -92,6 +93,23 @@ export default async function ProgressPage() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section id="free" className="space-y-4">
+        <h2>Free ways to learn</h2>
+        <p className="max-w-prose">These all teach the Portuguese of Portugal. We don&apos;t run them and aren&apos;t paid to list them. Checked on {RESOURCES_CHECKED_ON}; free plans can change.</p>
+        <ul className="divide-y border-y">
+          {FREE_RESOURCES.map((resource) => (
+            <li key={resource.id} className="grid gap-x-8 gap-y-1 py-4 md:grid-cols-[16rem_1fr]">
+              <h3>{resource.title}</h3>
+              <div className="max-w-prose space-y-1">
+                <p className="font-semibold">{resource.goodFor}</p>
+                <p>{resource.notice && <strong>{resource.notice} </strong>}{resource.detail}</p>
+                <p className="text-sm"><a className="underline" href={resource.link.url} target="_blank" rel="noreferrer">{resource.link.label}</a></p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="space-y-4">

@@ -47,7 +47,9 @@ Before calling work done: test, typecheck, lint and build all pass. After UI cha
 | --- | --- |
 | `src/lib/content/` | Missions, lessons, stories, facts, regions, goals |
 | `src/lib/game/engine.ts` | Turns a mission into rounds; grading |
-| `src/lib/session/` | Rotation engine, phases, spaced recall |
+| `src/lib/session/` | Rotation engine, phases, the path through units (`path.ts`), spaced recall |
+| `src/lib/content/curriculum.ts` | The 14 units. Each lesson, mission, story and writing task belongs to one |
+| `src/lib/study/`, `src/components/study/` | Lesson practice, writing checks and AI writing feedback |
 | `src/lib/memory/` | Tutor briefing (retriever) and post-session notes (synthesizer) |
 | `src/lib/standards.ts` | Pass marks and skill levels; keep in step with `docs/STANDARDS.md` |
 | `src/lib/content/residence.ts` | Portugal's language rules and the weekly plan, with sources |

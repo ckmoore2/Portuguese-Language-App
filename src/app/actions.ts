@@ -5,10 +5,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getUserId } from "@/lib/auth";
 import { GOAL_IDS, GOALS } from "@/lib/content/goals";
+import { findLesson } from "@/lib/content/lessons";
 import { findItem, itemsForRegion, MISSIONS } from "@/lib/content/missions";
+import { findStory } from "@/lib/content/stories";
+import { findWriting } from "@/lib/content/writing";
 import { getDb } from "@/lib/db/client";
 import {
-  addEffort, addEvents, awardBadges, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, updatePedagogy, updateProfile, type NewEvent,
+  addEffort, addEvents, awardBadges, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, saveStudy, updatePedagogy, updateProfile, type NewEvent,
 } from "@/lib/db/repo";
 import { CEFR_LEVELS, missionTypeSchema, regionSchema, STYLES, TIMELINES } from "@/lib/domain";
 import { accuracy, isSpoken } from "@/lib/game/engine";
@@ -114,6 +117,38 @@ export async function completeReview(input: z.input<typeof reviewSchema>): Promi
   const db = await getDb();
   await gradeCards(db, userId, new Map(results.map((r) => [r.itemId, r.remembered])));
   await addEffort(db, userId, { cards: results.length });
+}
+
+const lessonResultSchema = z.object({
+  lessonId: z.string().max(60),
+  scores: z.array(z.union([z.literal(0), z.literal(0.5), z.literal(1)])).min(1).max(10),
+});
+
+/** Saves the practice score. A miss tells the tutor which pattern needs work. */
+export async function completeLesson(input: z.input<typeof lessonResultSchema>): Promise<void> {
+  const userId = await requireUser();
+  const { lessonId, scores } = lessonResultSchema.parse(input);
+  const lesson = findLesson(lessonId);
+  if (!lesson || lesson.practice.length !== scores.length) throw new Error("Unknown lesson result");
+  const db = await getDb();
+  await saveStudy(db, userId, { kind: "lesson", itemId: lessonId, score: scores.reduce<number>((sum, score) => sum + score, 0) / scores.length });
+  if (scores.some((score) => score < 1)) {
+    await addEvents(db, userId, [{ eventType: "grammar_error", conceptTag: lessonId, correctionOrNote: lesson.pattern }]);
+    await updatePedagogy(db, userId, {});
+  }
+}
+
+const studySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("story"), itemId: z.string().max(60), firstTry: z.boolean() }),
+  z.object({ kind: z.literal("writing"), itemId: z.string().max(60), firstTry: z.null() }),
+]);
+
+/** Marks a story or a short message as done. What the learner wrote is never sent here. */
+export async function completeStudy(input: z.input<typeof studySchema>): Promise<void> {
+  const userId = await requireUser();
+  const { kind, itemId, firstTry } = studySchema.parse(input);
+  if (!(kind === "story" ? findStory(itemId) : findWriting(itemId))) throw new Error("Unknown study item");
+  await saveStudy(await getDb(), userId, { kind, itemId, score: firstTry === null ? null : firstTry ? 1 : 0.5 });
 }
 
 const lookupSchema = z.array(z.string().trim().min(1).max(60)).max(40);

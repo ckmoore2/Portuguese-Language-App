@@ -4,6 +4,8 @@ import { MISSION_TYPES, REGIONS } from "@/lib/domain";
 import { accuracy, buildRounds, isCorrectSelection } from "@/lib/game/engine";
 import { ACTIVITY_KINDS } from "@/lib/game/types";
 import { checkTyped, compareWords, findBrazilianForms, firstLetters, transcriptContains } from "@/lib/language/ptpt";
+import { UNITS } from "@/lib/content/curriculum";
+import { buildPath, MOVE_ON_AFTER, secondMission, type PathInput } from "@/lib/session/path";
 import { buildRotation, phaseFor, type Phase } from "@/lib/session/rotation";
 import { NEW_CARD, schedule } from "@/lib/session/srs";
 
@@ -100,7 +102,10 @@ describe("rotation", () => {
   it("puts a break between rounds and never runs two games or lessons back to back", () => {
     for (const phase of [1, 2, 3, 4] as Phase[]) {
       for (const tutorAvailable of [true, false]) {
-        const kinds = buildRotation({ phase, step: 5, missions: MISSION_TYPES, dueReviews: 3, tutorAvailable }).map((b) => b.kind);
+        const kinds = buildRotation({
+          phase, step: 5, lessons: ["where_is", "what_time"], text: { kind: "writing", id: "w_meeting_point" },
+          missions: ["transit_ticket", "market_day"], dueReviews: 3, tutorAvailable,
+        }).map((b) => b.kind);
         expect(kinds[0]).toBe("review");
         expect(kinds).toContain("game");
         expect(kinds).toContain("fact");
@@ -111,9 +116,73 @@ describe("rotation", () => {
       }
     }
   });
-  it("moves through phases, and lets experienced learners start further on", () => {
-    expect([0, 3, 8, 15].map((n) => phaseFor(n, "A0"))).toEqual([1, 2, 3, 4]);
+  it("moves through phases as units are finished, and lets experienced learners start further on", () => {
+    expect([0, 1, 4, 9].map((n) => phaseFor(n, "A0"))).toEqual([1, 2, 3, 4]);
     expect(phaseFor(0, "B1")).toBe(3);
+  });
+});
+
+describe("path through the units", () => {
+  const input = (change: Partial<PathInput> = {}): PathInput => ({ cefr: "A0", study: [], plays: [], metMissions: [], ...change });
+  const lesson = (itemId: string, best: number, tries = 1) => ({ kind: "lesson" as const, itemId, best, tries });
+  const [first, second] = UNITS;
+
+  it("starts beginners at the first unit and A2 learners at the first A2 unit", () => {
+    expect(buildPath(input())).toMatchObject({ current: { id: first.id }, lessons: [first.lessons[0], first.lessons[1]], unitsDone: 0 });
+    const later = buildPath(input({ cefr: "A2" }));
+    expect(later.current.level).toBe("A2");
+    expect(later.units[0].status).toBe("assumed");
+  });
+  it("needs the standard in every lesson and the mission, however often they were played", () => {
+    const plays = [{ missionType: first.mission, plays: 2 }];
+    expect(buildPath(input({ plays, study: first.lessons.map((id) => lesson(id, 0.75, 2)) })).current.id).toBe(first.id);
+    expect(buildPath(input({ plays, study: first.lessons.map((id) => lesson(id, 0.875)) })).current.id).toBe(first.id);
+    const done = buildPath(input({ plays, study: first.lessons.map((id) => lesson(id, 0.875)), metMissions: [first.mission] }));
+    expect(done).toMatchObject({ current: { id: second.id }, unitsDone: 1 });
+  });
+  it("skips a lesson that was met and teaches the next one", () => {
+    expect(buildPath(input({ study: [lesson(first.lessons[0], 1)] })).lessons).toEqual([first.lessons[1], second.lessons[0]]);
+  });
+  it("goes on after enough tries, marks the unit for another visit, and doesn't count it as done", () => {
+    const stuck = input({ study: first.lessons.map((id) => lesson(id, 0.5, MOVE_ON_AFTER)), plays: [{ missionType: first.mission, plays: MOVE_ON_AFTER }] });
+    const path = buildPath(stuck);
+    expect(path).toMatchObject({ current: { id: second.id }, unitsDone: 0, revisit: [first.mission] });
+    expect(path.units[0].status).toBe("revisit");
+    expect(secondMission(path, [], stuck.plays, 3)).toBe(first.mission);
+  });
+  it("goes back to the lesson that failed, not the one that was met", () => {
+    const [met, failed] = first.lessons;
+    const study = UNITS.flatMap((unit) => unit.lessons.map((id) => (id === failed ? lesson(id, 0.5, MOVE_ON_AFTER) : lesson(id, 1))));
+    const path = buildPath(input({ study, metMissions: UNITS.map((unit) => unit.mission) }));
+    expect(path.current.id).toBe(first.id);
+    expect(path.lessons[0]).toBe(failed);
+    expect(path.lessons[1]).not.toBe(failed);
+    expect(met).toBeDefined();
+  });
+  it("uses both missions in every phase, with and without the tutor", () => {
+    for (const phase of [1, 2, 3, 4] as Phase[]) for (const tutorAvailable of [true, false]) {
+      const missions = [0, 1].flatMap((step) => buildRotation({ phase, step, lessons: ["where_is", "what_time"], text: { kind: "story", id: first.story }, missions: ["transit_ticket", "market_day"], dueReviews: 0, tutorAvailable })
+        .flatMap((block) => ("mission" in block ? [block.mission] : [])));
+      expect(new Set(missions), `phase ${phase}`).toEqual(new Set(["transit_ticket", "market_day"]));
+    }
+  });
+  it("still has something to do when every unit is finished", () => {
+    const all = input({ study: UNITS.flatMap((unit) => unit.lessons.map((id) => lesson(id, 1))), metMissions: UNITS.map((unit) => unit.mission) });
+    const path = buildPath(all);
+    expect(path.unitsDone).toBe(UNITS.length);
+    expect(new Set(path.lessons).size).toBe(2);
+    expect(MISSION_TYPES).toContain(secondMission(path, [], [], 0));
+  });
+  it("alternates the unit's story with its writing task", () => {
+    const read = { kind: "story" as const, itemId: first.story, best: 1, tries: 1 };
+    expect(buildPath(input()).text.kind).toBe("story");
+    expect(buildPath(input({ study: [read] })).text).toEqual({ kind: "writing", id: first.writing });
+    expect(buildPath(input({ study: [read, { kind: "writing", itemId: first.writing, best: null, tries: 1 }] })).text.kind).toBe("story");
+  });
+  it("puts the learner's goals in the second game, never the same mission twice", () => {
+    const path = buildPath(input());
+    expect(secondMission(path, ["apartment_viewing"], [], 1)).toBe("apartment_viewing");
+    expect(secondMission(path, [first.mission], [], 1)).not.toBe(first.mission);
   });
 });
 

@@ -1,5 +1,5 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
-import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
+import type { CefrLevel, ContextCategory, EventType, MissionType, Region, StudyKind, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
 import type { PlayState } from "@/lib/compete/engine";
 import type { GameId, Leaver, MatchSettings } from "@/lib/compete/types";
 import type { CompletedRound } from "@/lib/game/types";
@@ -85,6 +85,21 @@ export const gameProgress = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("game_progress_user_time_idx").on(t.userId, t.completedAt)],
+);
+
+/** One row per lesson, story or writing task. Never the text a learner wrote. */
+export const studyResults = pgTable(
+  "study_results",
+  {
+    userId: userId(),
+    kind: text("kind").$type<StudyKind>().notNull(),
+    itemId: text("item_id").notNull(),
+    /** 0–1. Null for writing, which isn't graded. */
+    best: real("best"),
+    tries: integer("tries").notNull().default(1),
+    updatedAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.itemId] })],
 );
 
 /** Added to the original five tables: the queue behind spaced recall. */

@@ -6,8 +6,8 @@ import { NoSpeechError } from "@/lib/audio/types";
 import { encodeWav, isSupportedWav, MAX_WAV_BYTES } from "@/lib/audio/wav";
 import { connectLocal, type Db } from "@/lib/db/client";
 import {
-  addContext, addEvents, deleteContext, deleteLearner, dueCards, exportLearner, getLearner, gradeCards, listContext, keptItemIds, missionStats, nearestContext,
-  recentFriction, recentPlays, saveMission, saveOnboarding, updatePedagogy, updateProfile,
+  addContext, addEvents, deleteContext, deleteLearner, dueCards, exportLearner, getLearner, gradeCards, listContext, keptItemIds, metMissions, missionStats, nearestContext,
+  recentFriction, recentPlays, saveMission, saveOnboarding, saveStudy, studyRecords, updatePedagogy, updateProfile,
 } from "@/lib/db/repo";
 import { EMBEDDING_DIMENSIONS } from "@/lib/db/schema";
 import type { Recall } from "@/lib/session/srs";
@@ -123,12 +123,60 @@ describe("database (real Postgres with pgvector)", () => {
     expect(prompt).not.toContain("Ben's secret");
   });
 
+  it("keeps the best study score per learner, counts tries, and exports them", async () => {
+    await saveStudy(db, ANA, { kind: "lesson", itemId: "where_is", score: 0.875 });
+    await saveStudy(db, ANA, { kind: "lesson", itemId: "where_is", score: 0.5 });
+    await saveStudy(db, ANA, { kind: "writing", itemId: "w_my_day", score: null });
+    await saveStudy(db, ANA, { kind: "writing", itemId: "w_my_day", score: null });
+    const rows = await studyRecords(db, ANA);
+    expect(rows).toHaveLength(2);
+    expect(rows).toEqual(expect.arrayContaining([
+      { kind: "lesson", itemId: "where_is", best: 0.875, tries: 2 }, { kind: "writing", itemId: "w_my_day", best: null, tries: 2 },
+    ]));
+    expect(await studyRecords(db, BEN)).toEqual([]);
+    expect((await exportLearner(db, ANA)).study).toHaveLength(2);
+  });
+
+  it("counts a mission as met only when every measured skill reached the bar", async () => {
+    const DEE = "00000000-0000-4000-8000-00000000000d";
+    await saveOnboarding(db, DEE, { ...setup, goalFacts: [] });
+    const rounds = (visual: number, listening: number | null) => [
+      ...Array.from({ length: 5 }, () => ({ kind: "read_select" as const, itemIds: ["cafe"], score: visual })),
+      { kind: "hear_select" as const, itemIds: ["cafe"], score: listening }, { kind: "say_item" as const, itemIds: ["cafe"], score: null },
+    ];
+    await saveMission(db, DEE, { missionType: "market_day", region: "porto", rounds: rounds(1, 0.5), accuracy: 0.92 });
+    await saveMission(db, DEE, { missionType: "cascading_cafe", region: "porto", rounds: rounds(1, 1), accuracy: 1 });
+    expect(await metMissions(db, DEE)).toEqual(["cascading_cafe"]);
+    await saveMission(db, DEE, { missionType: "clothes_shop", region: "porto", rounds: rounds(1, null), accuracy: 1 }); // words shown
+    expect(await metMissions(db, DEE)).toEqual(["cascading_cafe"]);
+    await saveMission(db, DEE, { missionType: "work_day", region: "porto", rounds: rounds(1, 1), accuracy: 1 });
+    expect(await metMissions(db, BEN)).not.toContain("work_day");
+  });
+
+  it("tells the tutor which unit and patterns to practice, with names it can read", async () => {
+    await addEvents(db, ANA, Array.from({ length: 9 }, () => ({ eventType: "grammar_error" as const, conceptTag: "need_to" })));
+    const briefing = await buildBriefing(db, (await getLearner(db, ANA))!, "");
+    expect(briefing.unit).toMatchObject({ title: "Order in a café", patterns: ["Queria …, se faz favor.", "Há …? / Quanto custa …?"], known: ["Onde fica …?"] });
+    const prompt = tutorPrompt(briefing, "journal", "cascading_cafe");
+    expect(prompt).toContain("Now studying: Order in a café");
+    expect(prompt).not.toContain("need_to");
+    expect(prompt).toContain("Let the learner try first");
+  });
+
+  it("counts the units below a learner's starting level as known", async () => {
+    const EVE = "00000000-0000-4000-8000-00000000000e";
+    await saveOnboarding(db, EVE, { ...setup, goalFacts: [], cefr: "B2" });
+    const briefing = await buildBriefing(db, (await getLearner(db, EVE))!, "");
+    expect(briefing.unit.known).toContain("Queria …, se faz favor.");
+    expect(tutorPrompt(briefing, "open", "cascading_cafe")).toContain("Pitch your own Portuguese at their level");
+  });
+
   it("turns on row level security for every table", async () => {
     const rows = await db.execute<{ relname: string; relrowsecurity: boolean }>(
       sql`select relname, relrowsecurity from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace`,
     );
     const list = (Array.isArray(rows) ? rows : (rows as unknown as { rows: typeof rows }).rows) as Array<{ relname: string; relrowsecurity: boolean }>;
-    expect(list).toHaveLength(16);
+    expect(list).toHaveLength(17);
     expect(list.filter((t) => !t.relrowsecurity)).toEqual([]);
   });
 

@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { completeReview, recordLookups } from "@/app/actions";
+import { completeReview, completeStudy, recordLookups } from "@/app/actions";
 import { SpeakButton, SpeakLine } from "@/components/audio/SpeakButton";
 import { SpeakingPad } from "@/components/audio/SpeakingPad";
+import { PracticeView } from "@/components/study/PracticeView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { stopSpeaking } from "@/lib/audio/client/speaker";
 import { FACTS_CHECKED_ON, type Fact } from "@/lib/content/facts";
 import type { Lesson } from "@/lib/content/lessons";
 import type { MissionItem } from "@/lib/game/types";
@@ -27,8 +29,11 @@ function Line({ pt, en }: { pt: string; en: string }) {
   );
 }
 
-export function LessonView({ lesson, onDone }: StepProps & { lesson: Lesson }) {
+/** Explains the pattern, then has the learner use it. */
+export function LessonView({ lesson, seed, onDone }: StepProps & { lesson: Lesson; seed: number }) {
   const [shadowed, setShadowed] = useState(false);
+  const [practicing, setPracticing] = useState(false);
+  if (practicing) return <PracticeView lesson={lesson} seed={seed} onDone={onDone} />;
   const model = lesson.examples[0];
   return (
     <section className="space-y-8">
@@ -38,11 +43,13 @@ export function LessonView({ lesson, onDone }: StepProps & { lesson: Lesson }) {
         <p className="max-w-prose">{lesson.explanation}</p>
       </header>
       <ul className="space-y-4">{lesson.examples.map((e) => <Line key={e.pt} {...e} />)}</ul>
-      <div className="space-y-3">
-        <h3>{lesson.sound.title}</h3>
-        <p className="max-w-prose">{lesson.sound.tip}</p>
-        <ul className="space-y-4">{lesson.sound.words.map((w) => <Line key={w.pt} {...w} />)}</ul>
-      </div>
+      {lesson.sound && (
+        <div className="space-y-3">
+          <h3>{lesson.sound.title}</h3>
+          <p className="max-w-prose">{lesson.sound.tip}</p>
+          <ul className="space-y-4">{lesson.sound.words.map((w) => <Line key={w.pt} {...w} />)}</ul>
+        </div>
+      )}
       <div className="space-y-3 border-l-4 border-sun bg-card p-5">
         <h3>Shadow it</h3>
         <p className="max-w-prose">Play the line, then say it right behind the speaker. Copy the rhythm before the individual sounds.</p>
@@ -50,7 +57,7 @@ export function LessonView({ lesson, onDone }: StepProps & { lesson: Lesson }) {
         <SpeakingPad reference={model.pt} finished={shadowed} onResult={({ passed }) => { if (passed !== false) setShadowed(true); }} />
         {shadowed && <p>Good. Listen for this pattern as you go.</p>}
       </div>
-      <Button size="lg" onClick={onDone}>Continue</Button>
+      <Button size="lg" onClick={() => { stopSpeaking(); setPracticing(true); window.scrollTo({ top: 0 }); }}>Practice this pattern</Button>
     </section>
   );
 }
@@ -62,10 +69,15 @@ export function StoryView({ story, onDone }: StepProps & { story: Story }) {
   const [looked, setLooked] = useState<string[]>([]);
   const [showEnglish, setShowEnglish] = useState(false);
   const [answer, setAnswer] = useState<number | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [firstAnswer, setFirstAnswer] = useState<number | null>(null);
   const correct = answer === story.question.answer;
 
-  function finish() {
-    if (looked.length) void recordLookups(looked).catch(() => undefined); // losing a lookup is harmless
+  async function finish() {
+    setLeaving(true);
+    // Losing either of these is harmless: the story just comes round again.
+    if (looked.length) void recordLookups(looked).catch(() => undefined);
+    await completeStudy({ kind: "story", itemId: story.id, firstTry: firstAnswer === story.question.answer }).catch(() => undefined);
     onDone();
   }
 
@@ -101,14 +113,14 @@ export function StoryView({ story, onDone }: StepProps & { story: Story }) {
       <fieldset className="space-y-3">
         <legend className="mb-3 font-semibold">{story.question.prompt}</legend>
         {story.question.options.map((option, i) => (
-          <button key={option} type="button" disabled={correct} aria-pressed={answer === i} onClick={() => setAnswer(i)}
+          <button key={option} type="button" disabled={correct} aria-pressed={answer === i} onClick={() => { setAnswer(i); setFirstAnswer((first) => first ?? i); }}
             className={cn("block w-full max-w-prose border-2 bg-card px-4 py-3 text-left hover:border-tile", answer === i && (correct ? "border-kiosk bg-secondary" : "border-brick"))}>
             {option}
           </button>
         ))}
         <p aria-live="polite">{answer !== null && (correct ? "That's right." : "Not that one. Check the story again.")}</p>
       </fieldset>
-      <Button size="lg" disabled={!correct} onClick={finish}>Continue</Button>
+      <Button size="lg" disabled={!correct || leaving} onClick={finish}>Continue</Button>
     </section>
   );
 }
@@ -160,7 +172,7 @@ const RECALL_FEEDBACK = {
   wrong: "Here it is. You'll see it again tomorrow.",
 };
 
-/** Typed recall. Producing the word is harder than recognizing it, and it is the only writing practice in the app. */
+/** Typed recall. Producing the word is harder than recognizing it. Whole sentences come in lesson practice and short messages. */
 export function ReviewView({ items, source, onDone }: { items: MissionItem[]; source: keyof typeof RECALL_TEXT; onDone: (remembered: boolean[]) => void }) {
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
