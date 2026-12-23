@@ -1,3 +1,4 @@
+import { CHECKPOINTS, EXTENSIONS } from "./extensions";
 export interface Example {
   pt: string;
   en: string;
@@ -696,4 +697,4 @@ const NEXT_LESSONS: readonly Lesson[] = [
 
 export const LESSONS: readonly Lesson[] = [...FIRST_LESSONS, ...DAILY_LESSONS, ...NEXT_LESSONS];
 
-export const findLesson = (id: string): Lesson | undefined => LESSONS.find((lesson) => lesson.id === id);
+export const findLesson = (id: string): Lesson | undefined => LESSONS.find((lesson) => lesson.id === id) ?? EXTENSIONS.find((lesson) => lesson.id === id) ?? CHECKPOINTS.find(lesson => lesson.id === id);

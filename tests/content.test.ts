@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FACTS, factsForRegion } from "@/lib/content/facts";
 import { FREE_RESOURCES } from "@/lib/content/free-resources";
+import { ADVANCED } from "@/lib/content/advanced";
+import { CHECKPOINTS, EXTENSIONS } from "@/lib/content/extensions";
 import { LESSONS } from "@/lib/content/lessons";
 import { itemsForRegion, MISSIONS } from "@/lib/content/missions";
 import { REGION_PROFILES } from "@/lib/content/regions";
@@ -13,16 +15,18 @@ import { checkTyped, findBrazilianForms, normalize } from "@/lib/language/ptpt";
 import { matchesSentence, tilesFor } from "@/lib/study/practice";
 import { checkWriting } from "@/lib/study/writing";
 
+const allStories = [...STORIES, ...ADVANCED.map(unit => unit.story)];
+const allWriting = [...WRITING_TASKS, ...ADVANCED.map(unit => unit.writing)];
 const missions = Object.values(MISSIONS);
 
 describe("teaching content", () => {
   it("contains no flagged Brazilian forms", () => {
     const portuguese = [
       ...missions.flatMap((m) => m.items.map((i) => i.phrase)),
-      ...LESSONS.flatMap((l) => [...l.examples, ...(l.sound?.words ?? [])].map((e) => e.pt)),
-      ...LESSONS.flatMap((l) => l.practice.flatMap((x) => (x.kind === "choose" ? [x.prompt.replace("___", x.answer)] : [x.pt, ...x.accept]))),
-      ...WRITING_TASKS.flatMap((task) => task.model.map((line) => line.pt)),
-      ...STORIES.flatMap((s) => s.lines.map((l) => l.pt)),
+      ...[...LESSONS, ...EXTENSIONS, ...CHECKPOINTS].flatMap((l) => [...l.examples, ...(l.sound?.words ?? [])].map((e) => e.pt)),
+      ...[...LESSONS, ...EXTENSIONS, ...CHECKPOINTS].flatMap((l) => l.practice.flatMap((x) => (x.kind === "choose" ? [x.prompt.replace("___", x.answer)] : [x.pt, ...x.accept]))),
+      ...allWriting.flatMap((task) => task.model.map((line) => line.pt)),
+      ...allStories.flatMap((s) => s.lines.map((l) => l.pt)),
       ...FACTS.map((f) => f.phrase.pt),
       ...REGIONS.flatMap((r) => REGION_PROFILES[r].localWords.map((w) => w.pt)),
     ];
@@ -30,7 +34,7 @@ describe("teaching content", () => {
   });
 
   it("has unique ids across missions and lessons, because reviews and trouble spots look things up by id", () => {
-    const ids = [...missions.flatMap((m) => m.items.map((i) => i.id)), ...LESSONS.map((l) => l.id)];
+    const ids = [...missions.flatMap((m) => m.items.map((i) => i.id)), ...[...LESSONS, ...EXTENSIONS, ...CHECKPOINTS].map((l) => l.id)];
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -45,8 +49,20 @@ describe("teaching content", () => {
     }
   });
 
+  it("connects every workshop to a unique reading and level-matched writing task", () => {
+    expect(ADVANCED.map(u => u.lesson.id)).toEqual(EXTENSIONS.map(l => l.id));
+    const ids = [...allStories, ...allWriting, ...LESSONS, ...EXTENSIONS, ...CHECKPOINTS].map(item => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const { story, writing, lesson } of ADVANCED) {
+      expect(writing.level).toBe(lesson.level);
+      expect(story.lines.map(line => line.pt).join(" ").length).toBeLessThanOrEqual(400);
+      expect(story.question.options[story.question.answer]).toBeTruthy();
+      expect(writing.model.map(line => line.pt).join(" ").length).toBeLessThanOrEqual(800);
+    }
+  });
+
   it("only glosses words that appear in the story", () => {
-    for (const story of STORIES) {
+    for (const story of allStories) {
       const words = new Set(story.lines.flatMap((l) => l.pt.toLowerCase().match(/\p{L}+(?:-\p{L}+)*/gu) ?? []));
       for (const word of Object.keys(story.glosses)) expect(words.has(word), `${story.id}: ${word}`).toBe(true);
     }
@@ -62,7 +78,7 @@ describe("teaching content", () => {
   });
 
   it("gives every lesson four exercises that can be answered, with wrong choices that are wrong", () => {
-    for (const lesson of LESSONS) {
+    for (const lesson of [...LESSONS, ...EXTENSIONS, ...CHECKPOINTS]) {
       expect(lesson.practice, lesson.id).toHaveLength(4);
       for (const exercise of lesson.practice) {
         if (exercise.kind === "choose") {
@@ -84,7 +100,7 @@ describe("teaching content", () => {
   });
 
   it("finds every point in its own model answers, and none in an empty message", () => {
-    for (const task of WRITING_TASKS) {
+    for (const task of allWriting) {
       const text = task.model.map((line) => line.pt).join(" ");
       const result = checkWriting(task, text);
       expect(result.points.filter((point) => !point.found).map((point) => point.ask), task.id).toEqual([]);

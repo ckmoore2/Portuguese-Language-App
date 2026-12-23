@@ -1,3 +1,4 @@
+import { ADVANCED } from "@/lib/content/advanced";
 import type { Example } from "./lessons";
 
 /**
@@ -14,6 +15,7 @@ export interface WritingPoint {
 }
 
 export interface WritingTask {
+  level?: "B1" | "B2" | "C1" | "C2";
   id: string;
   title: string;
   situation: string;
@@ -240,4 +242,4 @@ export const WRITING_TASKS: readonly WritingTask[] = [
   },
 ];
 
-export const findWriting = (id: string): WritingTask | undefined => WRITING_TASKS.find((task) => task.id === id);
+export const findWriting = (id: string): WritingTask | undefined => WRITING_TASKS.find((task) => task.id === id) ?? ADVANCED.find(unit => unit.writing.id === id)?.writing;

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ADVANCED } from "@/lib/content/advanced";
 import { UNITS } from "@/lib/content/curriculum";
 import { findLesson } from "@/lib/content/lessons";
 import { findStory } from "@/lib/content/stories";
@@ -153,4 +154,27 @@ test("a listening round says its prompt once", async ({ page }) => {
   await expect.poll(async () => (await spoken(page)).length).toBe(1);
   await page.waitForTimeout(500); // long enough for a duplicate to show up
   expect(await spoken(page)).toHaveLength(1);
+});
+
+test("starting point opens a workshop and saves its result", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/learn");
+  await page.getByText("Find a starting point", { exact: true }).click();
+  for (const choice of ["um", "fui", "I’m unsure"]) await button(page, choice).click();
+  await page.getByRole("link", { name: "B1 · Future plans" }).click();
+  const lesson = findLesson("future_when")!;
+  await answerPractice(page, lesson);
+  const card = page.locator("#future_when");
+  await expect(card).toContainText(lesson.title + ", met");
+  const { story, writing } = ADVANCED[0];
+  await card.getByRole("link", { name: story.titleEn }).click();
+  await button(page, story.question.options[story.question.answer]).click();
+  await button(page, "Continue").click();
+  await expect(card).toContainText("2 of 3 tracked goals");
+  await card.getByRole("link", { name: writing.title }).click();
+  await page.getByLabel("Your message in Portuguese").fill(writing.model[0].pt);
+  await button(page, "Check my message").click();
+  await button(page, "Continue").click();
+  await expect(card).toContainText("3 of 3 tracked goals");
+  await expectNoSidewaysScroll(page);
 });

@@ -201,9 +201,9 @@ export async function saveStudy(db: Db, userId: string, result: { kind: StudyKin
     });
 }
 
-export async function studyRecords(db: Db, userId: string): Promise<StudyRecord[]> {
+export async function studyRecords(db: Db, userId: string): Promise<(StudyRecord & { updatedAt: Date })[]> {
   return db
-    .select({ kind: studyResults.kind, itemId: studyResults.itemId, best: studyResults.best, tries: studyResults.tries })
+    .select({ kind: studyResults.kind, itemId: studyResults.itemId, best: studyResults.best, tries: studyResults.tries, updatedAt: studyResults.updatedAt })
     .from(studyResults)
     .where(eq(studyResults.userId, userId));
 }

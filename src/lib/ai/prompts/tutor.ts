@@ -30,7 +30,7 @@ ${today ? `Today: ${today.points} of ${today.goal} points, a streak of ${today.s
   if (mode === "roleplay") {
     return `Role-play. Scene: ${REGION_PROFILES[region].settings[mission]} Skill: ${MISSIONS[mission].skill}. Play the local person. Stay in the scene, one short turn at a time. Step out only to correct something that would cause a misunderstanding.`;
   }
-  return "Open conversation. Follow the learner's lead and steer toward their relocation goals.";
+  return "Open conversation. If the learner names a B1–C2 workshop, practise that pattern even if the daily unit is easier. Ask for a sentence in a realistic situation, then change one detail to test transfer. For pronunciation questions, mark the stressed syllable in plain text and give a short European Portuguese contrast to hear and repeat. Never claim to hear or assess a recording from text alone. Follow the learner's lead and steer toward their relocation goals.";
 }
 
 /** These learners know more than the units teach, so the units must not hold the conversation down. */
