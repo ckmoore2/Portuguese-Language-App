@@ -135,8 +135,8 @@ export async function playMission(page: Page, title: string) {
 }
 
 /** From the end of a lesson: does its practice correctly, or with one miss at the start. */
-export async function answerPractice(page: Page, lesson: Lesson, { missFirst = false } = {}) {
-  await button(page, "Practice this pattern").click();
+export async function answerPractice(page: Page, lesson: Lesson, { missFirst = false, alreadyStarted = false } = {}) {
+  if (!alreadyStarted) await button(page, "Practice this pattern").click();
   for (const [index, exercise] of lesson.practice.entries()) {
     await expect(page.getByText(new RegExp(`${index + 1} of ${lesson.practice.length}\\.$`))).toBeVisible();
     if (exercise.kind === "choose") {

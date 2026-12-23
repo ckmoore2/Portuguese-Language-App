@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const channel = process.env.CI ? undefined : "chrome";
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 /**
@@ -16,14 +17,14 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    channel: "chrome", // the installed Google Chrome, so there is no browser to download
+    channel, // installed Chrome locally, Playwright Chromium in CI
     permissions: ["microphone"],
     trace: "retain-on-failure",
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
   projects: [
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
-    { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 }, channel: "chrome" } },
+    { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 }, channel } },
   ],
   webServer: {
     command: `node -e "require('node:fs').rmSync('.data/e2e',{recursive:true,force:true})" && npx next dev -p ${PORT}`,
