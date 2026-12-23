@@ -131,7 +131,7 @@ describe("database (real Postgres with pgvector)", () => {
     const rows = await studyRecords(db, ANA);
     expect(rows).toHaveLength(2);
     expect(rows).toEqual(expect.arrayContaining([
-      { kind: "lesson", itemId: "where_is", best: 0.875, tries: 2 }, { kind: "writing", itemId: "w_my_day", best: null, tries: 2 },
+      { kind: "lesson", itemId: "where_is", best: 0.875, tries: 2, updatedAt: expect.any(Date) }, { kind: "writing", itemId: "w_my_day", best: null, tries: 2, updatedAt: expect.any(Date) },
     ]));
     expect(await studyRecords(db, BEN)).toEqual([]);
     expect((await exportLearner(db, ANA)).study).toHaveLength(2);

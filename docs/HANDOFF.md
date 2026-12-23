@@ -62,9 +62,9 @@ Known gaps:
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-312 automated tests, typecheck, lint and production build pass.
+322 automated tests, typecheck, lint and production build pass.
 
-88 Playwright tests (44 at phone width, 44 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fourteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+92 Playwright tests (46 at phone width, 46 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fourteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 
@@ -108,3 +108,35 @@ Dictionary corrections already made: *tosta-mista* takes a hyphen, and a one-way
 - Phases advance by finished units (1, 4 and 9), not by missions played.
 - Vitest 5 does not list Node 25 as supported. Tests pass on it with a warning; Node 24 is the safe choice.
 - `npm audit` reported 4 moderate advisories when the dev tools were installed. Review them; don't run `npm audit fix --force` blindly.
+
+## Optional workshops and review
+
+From Lessons, open **Find a starting point**. The first missed or skipped answer suggests practice. Five correct answers suggest a C2 workshop. This brief grammar check does not measure speaking or listening, change profile level or mark any unit complete.
+
+Eight B1–C2 workshops use the same four exercises, listen-and-repeat controls and saved results as regular lessons. The daily path still covers A1–A2. Workshop levels are editorial estimates pending review by a European Portuguese teacher.
+
+**Ready for review** shows up to three overdue lessons, earliest due first. The interval from the latest attempt is one day below the standard, three days for a pass and seven days for a perfect score. This uses the best saved score, so a later miss cannot shorten a previously earned interval. Vocabulary scheduling is independent. No migration is needed.
+
+Run `npm run readiness` from the repository root to check hosted configuration and possible numbered copies. Missing account settings or suspected copies produce a nonzero exit. Local development still works. The command checks presence and basic formats. It expects the hosted configuration, a tutor and Azure scoring for a full release. It cannot verify credentials, provider responses or legal compliance. Compare flagged files before removing anything.
+
+Before launch, verify hosted sign-in and account deletion with a test account, two-player matches on separate accounts, tutor feedback with a sample conversation and speech scoring with a consenting speaker. Run the full browser suite in a Chrome-capable environment. See COMPLIANCE.md for review items.
+
+### Advanced practice and release checks
+
+Each advanced level has two units and a separate scored review. Each unit tracks a passed grammar lesson, a completed reading and a submitted writing exercise. The spoken challenge is independent. Completion records participation in writing and reading, not a proficiency rating. The A1–A2 daily path and assessment profile stay unchanged. No new database schema is needed.
+
+For one learner, run `npm run dev -- --hostname 127.0.0.1`. Use the local database and device voice. Keep the original `.env.local` and `.data` private. The live Google tutor check timed out after 30 seconds on 22 December 2026. No retry was sent. The offline tests exercise speech request formats and response handling only.
+
+Before a hosted pilot, follow README's Supabase setup in a separate staging project. Build with the actual public settings, including the site origin without a trailing slash. The production build returns 503 for unavailable account-backed screens when the database or Supabase URL or publishable key is missing. It never enables the local learner. Public information pages remain accessible.
+
+1. Run `npm run readiness`, check the production build and run the browser CI job. Verify email confirmation, sign-in and password reset using dedicated staging accounts.
+2. In two independent browser profiles, opt in, create a private sprint and join it by code. Complete it in different orders. Check both results after refreshing, including rating changes only in ranked matches. Check a third account cannot view a private match. Verify leaderboard opt-out and account deletion with disposable test accounts.
+3. With the operator's approval, test a short synthetic tutor turn and an Azure recording from a consenting adult. Check the voice is pt-PT and distinguish a pronunciation score from transcription. Record outcomes without recording participant content or secrets.
+4. Have a teacher from Portugal review the examples, alternate answers, listening pace, readings and proposed levels in `src/lib/content/extensions.ts` and `src/lib/content/advanced.ts`. Review the advanced tasks with learners before advertising course coverage.
+5. Assign the operational roles in COMPLIANCE.md. Confirm the public operator details and have the final notices and terms reviewed before opening registration.
+
+### The Loom of Language
+
+Today and Lessons link to `/learn/lesson/loom`. The starter session draws five connecting-word cards and two cognate cards from a bank of 28, then uses one passage for shadowing, three sentence prompts, optional 60/45/30-second retellings and a four-question check. The 20 minutes are a suggested pace. No microphone or AI key is required. Playback needs a Portugal voice on the device or the configured speech provider.
+
+Self-ratings are saved after the seventh card. The existing review scheduler stores these under the `loom:` prefix, separate from mission recall and mastery counts. The final check uses the normal lesson score and review schedule. The learner's spoken responses are never captured. No schema change is needed for this module.

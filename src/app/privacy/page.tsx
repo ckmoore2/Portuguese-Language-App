@@ -12,7 +12,7 @@ const STORED = [
   ["The date and version of the terms you accepted", "To show what was agreed", "Our legitimate interest in keeping a record"],
   ["Region, level, timeline, goals and an optional name", "To choose lessons and missions", "Needed to provide the app"],
   ["Mission results, words due for review, words you looked up, and mistakes with short quotes from tutor chats", "To plan practice and show progress", "Needed to provide the app"],
-  ["Which lessons, stories and writing tasks you finished, how many times, and your best score. Never what you wrote", "To choose your next lesson", "Needed to provide the app"],
+  ["Which lessons, stories and writing tasks you finished, your latest attempt time, number of tries and best score. We do not store the writing exercise text", "To choose your next lesson", "Needed to provide the app"],
   ["Short notes from tutor conversations", "So the tutor remembers your goals", "Our legitimate interest in useful lessons. You can turn this off in settings"],
   ["Which days you practiced, points, coins, coin goals, badges and your time zone", "To run streaks, badges and daily goals", "Needed to provide the app"],
   ["If you join the games: a player name you pick from a list, matches, scores, rating, league, pod, pod story lines and whether you checked in by voice", "To run matches, leaderboards and study pods", "Needed to provide a feature you chose to join"],
@@ -47,6 +47,7 @@ export default async function PrivacyPage() {
       <section>
         <h2>What we store and why</h2>
         <Table head={["What", "What it's for", "Legal reason"]} rows={STORED} />
+        <p>The starting-point quiz runs in your browser. We do not save the answers or change your profile level. If you email a story report, the draft includes the line identifier. Sending it shares your email address and message with the operator.</p>
         <p>We don&apos;t save voice recordings or the text you translate. When you say a message three times against the clock, the recordings stay in your browser and go when you leave the page. We don&apos;t ask about race, health, immigration status or money, and the tutor is told not to note them. Please leave them out of your messages.</p>
       </section>
       <section>

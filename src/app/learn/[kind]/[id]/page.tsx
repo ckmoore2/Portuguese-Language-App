@@ -7,6 +7,9 @@ import { findStory } from "@/lib/content/stories";
 import { findWriting } from "@/lib/content/writing";
 import { STUDY_KINDS } from "@/lib/domain";
 import { requireLearner } from "@/lib/learner";
+import { LOOM, loomDeck } from "@/lib/content/loom";
+import { loomReviews } from "@/lib/db/repo";
+import { LoomPlayer } from "@/components/study/LoomPlayer";
 import { StudyPlayer } from "./StudyPlayer";
 
 const paramsSchema = z.object({ kind: z.enum(STUDY_KINDS), id: z.string() });
@@ -24,9 +27,13 @@ export async function generateMetadata({ params }: PageProps<"/learn/[kind]/[id]
 }
 
 export default async function StudyPage({ params }: PageProps<"/learn/[kind]/[id]">) {
-  await requireLearner();
+  const { db, learner } = await requireLearner();
   const found = await read(params);
   if (!found) notFound();
+  if (found.kind === "lesson" && found.id === LOOM.id) {
+    const deck = loomDeck(await loomReviews(db, learner.id), new Date());
+    return <LoomPlayer cards={deck} />;
+  }
   return (
     <>
       <h1 className="sr-only">{found.title}</h1>

@@ -22,7 +22,7 @@ jobs:
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     strategy:
       fail-fast: false # show every problem, not only the first
       matrix:
@@ -31,6 +31,7 @@ jobs:
           - { name: Typecheck, script: typecheck }
           - { name: Lint, script: lint }
           - { name: Build, script: build }
+          - { name: Browser tests, script: "test:e2e" }
     steps:
       # Actions are pinned to a commit, because a version tag can be moved.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,4 +42,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - if: matrix.script == 'test:e2e'
+        run: npx playwright install --with-deps chromium
       - run: npm run ${{ matrix.script }}

@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 
 const supabaseUrl = () => process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = () => process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -30,7 +31,7 @@ export function ownerDetails(): OwnerDetails | null {
   const legalName = process.env.OWNER_LEGAL_NAME?.trim();
   const address = process.env.OWNER_ADDRESS?.trim();
   const email = process.env.OWNER_EMAIL?.trim();
-  if (!legalName || !address || !email) return null;
+  if (!legalName || !address || !email || !z.email().safeParse(email).success) return null;
   return { legalName, address, email, registration: process.env.OWNER_REGISTRATION?.trim() || null };
 }
 

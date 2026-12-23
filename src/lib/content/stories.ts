@@ -1,3 +1,4 @@
+import { ADVANCED } from "@/lib/content/advanced";
 import type { Example } from "./lessons";
 
 /** Short graded input. Tap a glossed word for its meaning; each lookup feeds the learner's friction log. */
@@ -226,4 +227,4 @@ export const STORIES: readonly Story[] = [
   },
 ];
 
-export const findStory = (id: string): Story | undefined => STORIES.find((story) => story.id === id);
+export const findStory = (id: string): Story | undefined => STORIES.find((story) => story.id === id) ?? ADVANCED.find(unit => unit.story.id === id)?.story;

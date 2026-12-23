@@ -56,3 +56,10 @@ describe("AI writing feedback", () => {
     expect(result.slips).toHaveLength(1);
   });
 });
+
+it("gives the writing tutor the workshop level even when the daily path is A1", async () => {
+  const mock = model({ understood: true, good: "The distinction is clear.", clues: [] });
+  const task = findWriting("write_qualified_agreement")!;
+  await writingClues({ model: mock, task, text: "Não que eu discorde." });
+  expect(JSON.stringify(mock.doGenerateCalls[0].prompt)).toContain("at level C2");
+});

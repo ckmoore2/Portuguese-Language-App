@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getUserId } from "@/lib/auth";
 import { GOAL_IDS, GOALS } from "@/lib/content/goals";
+import { LOOM_CARDS } from "@/lib/content/loom";
 import { findLesson } from "@/lib/content/lessons";
 import { findItem, itemsForRegion, MISSIONS } from "@/lib/content/missions";
 import { findStory } from "@/lib/content/stories";
@@ -117,6 +118,17 @@ export async function completeReview(input: z.input<typeof reviewSchema>): Promi
   const db = await getDb();
   await gradeCards(db, userId, new Map(results.map((r) => [r.itemId, r.remembered])));
   await addEffort(db, userId, { cards: results.length });
+}
+
+const loomResults = z.array(z.object({
+  id: z.string().refine(id => LOOM_CARDS.some(card => card.id === id)),
+  remembered: z.boolean(),
+})).length(7).refine(rows => new Set(rows.map(row => row.id)).size === 7);
+
+export async function saveLoomCards(input: z.input<typeof loomResults>) {
+  const userId = await requireUser();
+  const results = loomResults.parse(input);
+  await gradeCards(await getDb(), userId, new Map(results.map(row => [row.id, row.remembered])));
 }
 
 const lessonResultSchema = z.object({

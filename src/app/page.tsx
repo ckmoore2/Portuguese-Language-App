@@ -23,6 +23,7 @@ export default async function TodayPage() {
           <p className="max-w-prose">Bound for {region.name}. {region.summary} {region.accent}</p>
           <p className="max-w-prose">Now: <Link href={`/learn#${plan.path.current.id}`} className="font-semibold underline">{plan.path.current.title}</Link>, level {plan.path.current.level}. {plan.path.current.canDo}</p>
           <p>You&apos;re in phase {plan.phase} of 4: {PHASE_NAMES[plan.phase].toLowerCase()}.</p>
+          <Link href="/learn/lesson/loom" className="block font-semibold underline">The Loom of Language · 20-minute practice</Link>
           <div className="flex flex-wrap gap-3">
             <Link href="/session" className={buttonVariants({ size: "lg" })}>Start today&apos;s session</Link>
             <Link href="/onboarding" className={buttonVariants({ size: "lg", variant: "outline" })}>Change region or goals</Link>

@@ -28,7 +28,7 @@ const MAX_OUTPUT_TOKENS = 4000; // room for the model's thinking as well as the 
 
 export async function writingClues({ model, task, text, abortSignal }: Request): Promise<Clues> {
   const { output } = await generateText({
-    model, instructions: writingPrompt("clues", task, unitOf(task.id)?.level ?? "A1"), prompt: JSON.stringify({ text }),
+    model, instructions: writingPrompt("clues", task, task.level ?? unitOf(task.id)?.level ?? "A1"), prompt: JSON.stringify({ text }),
     output: Output.object({ schema: cluesSchema }), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal,
   });
   // Don't show a quote the learner didn't write. The clue stays, or a real problem would look like "nothing to fix".
@@ -39,7 +39,7 @@ export async function writingClues({ model, task, text, abortSignal }: Request):
 
 export async function writingCorrection({ model, task, text, abortSignal }: Request): Promise<Correction> {
   const { output } = await generateText({
-    model, instructions: writingPrompt("correction", task, unitOf(task.id)?.level ?? "A1"), prompt: JSON.stringify({ text }),
+    model, instructions: writingPrompt("correction", task, task.level ?? unitOf(task.id)?.level ?? "A1"), prompt: JSON.stringify({ text }),
     output: Output.object({ schema: correctionSchema }), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal,
   });
   const corrected = output.corrected.trim();

@@ -52,6 +52,20 @@ Any change that gives coins a price, a prize or a way out reopens the gambling q
 5. **Portuguese versions** of the legal pages, if the app is offered to people in Portugal. Ask the lawyer. A native speaker must review them.
 6. **Trademark search** for "Mercury 3 Nine" and "Zodiac Gemini". Mercury and Gemini are both names of existing technology products, and Gemini is Google's AI, which this app can use.
 7. **Records and breaches.** Write down what data is processed, and who does what if it leaks.
-8. **Reporting and moderation.** Pods let people read each other's lines. There is no report button and no one assigned to handle complaints. Ask the lawyer which duties under the EU Digital Services Act apply. Not researched yet.
+8. **Reporting and moderation.** Pods let people read each other's lines. When owner details are configured, the pod page can open an email draft with a line ID. No one is assigned to handle complaints yet. Confirm the mailbox, retention rules and response process before inviting players. Ask the lawyer which duties under the EU Digital Services Act apply. Not researched yet.
 9. **Coin goals.** Have the lawyer confirm the reading above, for Portugal and the US states you serve.
 10. **If the app starts charging:** prices, refunds, the EU 14-day withdrawal right, Portugal's complaints book, and accessibility all need work first. Not researched yet.
+
+## Operating procedure for review before launch
+
+No operator, support mailbox or incident lead has been confirmed. Assign people and backups before the pilot. The following is a proposed workflow.
+
+| Area | What the assigned person does | Evidence to keep |
+| --- | --- | --- |
+| Service owner | Confirm the public name, address, mailbox, providers, regions and contract terms. Compare actual settings with the privacy notice. | Dated configuration checklist without secret values |
+| Support | Test the reporting mailbox using a fictitious pod. A report includes a line ID and the sender's address. Check the identified line, record the decision and notify the sender. If the line is gone, record that finding. | Case ID, dates, action and rationale. Avoid copying story content |
+| Incident lead | Document the time first noticed, affected features and data categories. Contain the issue, preserve relevant logs with restricted access and involve the service owner and counsel promptly. | Timeline, actions, impact assessment and decision on notifications |
+| Privacy contact | Track requests for access, correction, export and removal. Verify the requester through an approved process. Confirm what was removed from the account and what remains with providers. | Request status and date of response |
+| Release lead | Verify restoration in staging with synthetic data, review the cause of any incident and confirm corrective actions before resuming the affected feature. | Test results, sign-off and follow-up dates |
+
+Set retention and deletion schedules for support email, incident records, backups and provider logs. Add confirmed schedules and transfer arrangements to the notices before publication. The in-app report link opens the user's mail client. The app does not transmit a report automatically or maintain a moderation queue.
