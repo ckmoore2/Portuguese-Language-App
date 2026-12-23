@@ -7,6 +7,7 @@ export const TIMELINES = ["exploring", "within_6_months", "within_1_year", "late
 export const MISSION_TYPES = [
   "cascading_cafe", "transit_ticket", "apartment_viewing", "pharmacy_visit",
   "market_day", "service_desk", "health_center", "meeting_people",
+  "personal_details", "family_people", "daily_routine", "clothes_shop", "finding_way", "work_day",
 ] as const;
 export const CONTEXT_CATEGORIES = ["relocation_goal", "neighborhood_interest", "lifestyle", "scenario"] as const;
 export const EVENT_TYPES = [
@@ -18,6 +19,8 @@ export const EVENT_TYPES = [
   "lookup",
   "breakthrough",
 ] as const;
+/** Study tasks saved beside missions. */
+export const STUDY_KINDS = ["lesson", "story", "writing"] as const;
 export const STYLES = ["rules", "examples", "comparisons"] as const;
 
 export const regionSchema = z.enum(REGIONS);
@@ -29,6 +32,7 @@ export type Timeline = (typeof TIMELINES)[number];
 export type MissionType = (typeof MISSION_TYPES)[number];
 export type ContextCategory = (typeof CONTEXT_CATEGORIES)[number];
 export type EventType = (typeof EVENT_TYPES)[number];
+export type StudyKind = (typeof STUDY_KINDS)[number];
 export type TeachingStyle = (typeof STYLES)[number];
 
 export interface Weakness {

@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { CascadingCafe } from "@/components/games/CascadingCafe";
 import { MissionGame } from "@/components/games/MissionGame";
 import { ScoreRow, SkillScoreList, VerdictLine } from "@/components/SkillScores";
+import { WritingView } from "@/components/study/WritingView";
 import { TutorChat } from "@/components/TutorChat";
 import { buttonVariants } from "@/components/ui/button";
 import { stopSpeaking } from "@/lib/audio/client/speaker";
 import { factsForRegion } from "@/lib/content/facts";
-import { LESSONS } from "@/lib/content/lessons";
-import { STORIES } from "@/lib/content/stories";
+import { findLesson } from "@/lib/content/lessons";
+import { findStory } from "@/lib/content/stories";
+import { findWriting } from "@/lib/content/writing";
 import type { Region } from "@/lib/domain";
 import { findItem } from "@/lib/content/missions";
 import type { CompletedRound, MissionItem } from "@/lib/game/types";
@@ -22,7 +24,7 @@ import { BreakView, FactView, LessonView, ReviewView, StoryView } from "./blocks
 
 interface Props {
   /** Fixed when the page loads. Finishing a game must not rebuild the plan under the learner. */
-  plan: { step: number; blocks: Block[]; reviewItems: MissionItem[] };
+  plan: { step: number; blocks: Block[]; reviewItems: MissionItem[]; tutorAvailable: boolean };
   region: Region;
   scaffolding: number;
   weakItemIds: string[];
@@ -82,8 +84,9 @@ export function SessionRunner({ plan: initialPlan, region, scaffolding: initialS
         <h1 className="sr-only">Session: {blockLabel(block)}</h1>
         {block.kind === "review" && <ReviewView source="earlier" items={plan.reviewItems} onDone={(remembered) => { setEarlier(remembered); next(); }} />}
         {block.kind === "check" && <ReviewView source="today" items={exitItems} onDone={(remembered) => { setToday(remembered); next(); }} />}
-        {block.kind === "lesson" && <LessonView lesson={LESSONS[block.index % LESSONS.length]} onDone={next} />}
-        {block.kind === "story" && <StoryView story={STORIES[block.index % STORIES.length]} onDone={next} />}
+        {block.kind === "lesson" && <LessonView lesson={findLesson(block.id)!} seed={plan.step + index} onDone={next} />}
+        {block.kind === "story" && <StoryView story={findStory(block.id)!} onDone={next} />}
+        {block.kind === "writing" && <WritingView task={findWriting(block.id)!} tutorAvailable={plan.tutorAvailable} onDone={next} />}
         {block.kind === "fact" && <FactView fact={factAt(region, block.index)} onDone={next} />}
         {block.kind === "break" && <BreakView minutes={block.minutes} seed={plan.step} onDone={next} />}
         {block.kind === "tutor" && <TutorChat mode={block.mode} mission={block.mission} region={region} doneLabel={doneLabel} onDone={next} />}

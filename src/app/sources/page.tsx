@@ -19,7 +19,7 @@ export default function SourcesPage() {
       </section>
       <section className="space-y-4">
         <h2>Word list</h2>
-        <p className="max-w-prose">{checked.length} of {items.length} entries were confirmed in a published source on {FACTS_CHECKED_ON}. The rest still need a check by a native speaker from Portugal. Every entry links to both dictionaries.</p>
+        <p className="max-w-prose">{checked.length} of {items.length} entries were confirmed in a published source on {FACTS_CHECKED_ON}. For some phrases, the source confirms the main word and not the whole phrase. No native speaker from Portugal has reviewed the list, the lessons or the stories yet. Every entry links to both dictionaries.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left">
             <thead><tr className="border-b-2 border-foreground"><th className="py-2 pr-4">Portuguese</th><th className="py-2 pr-4">English</th><th className="py-2 pr-4">Look up</th><th className="py-2">Status</th></tr></thead>

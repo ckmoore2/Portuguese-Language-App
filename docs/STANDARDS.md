@@ -8,6 +8,8 @@ Set 21 December 2026. The numbers live in `src/lib/standards.ts`; change them th
 | --- | --- |
 | **Round** | First try = 1 point, second = ½, after that 0. Skipped, self-rated or words-shown rounds aren't scored. |
 | **Mission** | 80% in speaking, listening and reading/pictures, **each on its own**. Three rounds per skill, so one second try is fine and two aren't. |
+| **Lesson** | 80% on its four practice exercises: 1 point for a first try, ½ for a second, 0 after that. The best score counts. |
+| **Unit** | Every lesson in it, and its mission once. Speaking that couldn't be scored doesn't hold a unit back. After 3 tries the path moves on and marks the unit for another visit; nothing is locked. |
 | **Session** | The mission bar across its games, plus 80% of words typed from memory: words due from earlier days (when any are due) and up to five from today. |
 | **Skill** | The average of the latest 24 graded rounds, once there are at least 12 on 3 different days. |
 | **Word** | "Stuck" once it has been said or typed correctly on three later days. In the database that is a review gap of 14 days or more. |
@@ -68,8 +70,8 @@ Three details that are easy to get wrong:
 
 | CIPLE part | Share | In the app | Missing |
 | --- | --- | --- | --- |
-| Reading and writing | 45% | Reading and picture rounds, stories, typed recall | Longer texts, writing whole messages |
+| Reading and writing | 45% | Reading and picture rounds, stories, typed recall, lesson exercises, short messages | Longer texts, real forms, a person marking the writing |
 | Listening | 30% | Listening rounds | Longer recordings, several speakers |
 | Speaking | 25% | Speaking rounds, lessons, tutor role-play | A live examiner and a second candidate |
 
-**Meeting every app standard does not mean A2.** The app teaches about 80 words and phrases. Learners of English at A2 usually recognize 1,500 to 2,500 words, and learners of French about 1,650 ([Milton and Alexiou](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf)); we found no figures for Portuguese. The progress page says this to learners.
+**Meeting every app standard does not mean A2.** The app teaches about 150 words and phrases in its missions, and 32 sentence patterns. Learners of English at A2 usually recognize 1,500 to 2,500 words, and learners of French about 1,650 ([Milton and Alexiou](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf)); we found no figures for Portuguese. The progress page says this to learners.

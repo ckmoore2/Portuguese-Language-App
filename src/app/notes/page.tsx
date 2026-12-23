@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { eraseMyData, forgetFact } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import { findLesson } from "@/lib/content/lessons";
 import { findItem } from "@/lib/content/missions";
 import { listContext, recentFriction } from "@/lib/db/repo";
 import { requireLearner } from "@/lib/learner";
@@ -33,7 +34,7 @@ export default async function NotesPage() {
           <ul className="space-y-1">
             {friction.map(({ tag, count }) => {
               const item = findItem(tag);
-              return <li key={tag}><strong lang={item ? "pt-PT" : undefined}>{item?.phrase ?? tag.replaceAll("_", " ")}</strong>, {count === 1 ? "once" : `${count} times`}</li>;
+              return <li key={tag}><strong lang={item ? "pt-PT" : undefined}>{item?.phrase ?? findLesson(tag)?.title ?? tag.replaceAll("_", " ")}</strong>, {count === 1 ? "once" : `${count} times`}</li>;
             })}
           </ul>
         )}
@@ -42,7 +43,7 @@ export default async function NotesPage() {
         <h2>Your data</h2>
         <details className="max-w-prose">
           <summary className="cursor-pointer underline">Erase all my learning data</summary>
-          <p className="my-3">This deletes your goals, notes, game results and reviews. It can&apos;t be undone.</p>
+          <p className="my-3">This deletes your goals, notes, lesson and game results, and reviews. It can&apos;t be undone.</p>
           <form action={eraseMyData}><Button type="submit" variant="destructive">Erase everything</Button></form>
         </details>
         <p>To download your data or change what the tutor keeps, go to <Link href="/settings" className="underline">settings</Link>.</p>

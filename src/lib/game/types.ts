@@ -73,4 +73,10 @@ export type IconName =
   | "tomato" | "apple" | "eggs" | "lettuce" | "milk" | "chicken" | "carrot" | "loaf" | "cheese" | "bag"
   | "numberTicket" | "stamp" | "appointment" | "form" | "birth" | "address" | "taxNumber" | "translation"
   | "headache" | "throat" | "stomach" | "back" | "tooth" | "dizzy" | "nose" | "allergy" | "cough"
-  | "cooking" | "music" | "painting" | "reading" | "travel" | "cycling" | "movies" | "chess" | "hiking" | "photo";
+  | "cooking" | "music" | "painting" | "reading" | "travel" | "cycling" | "movies" | "chess" | "hiking" | "photo"
+  | "idCard" | "people" | "birthday" | "flag" | "mailbox" | "phone" | "atSign" | "briefcase" | "ring" | "passport"
+  | "treeMother" | "treeFather" | "treeSister" | "treeBrother" | "treeWife" | "treeHusband" | "treeDaughter" | "treeSon" | "treeGrandparents" | "treeAunt"
+  | "alarm" | "shower" | "shirt" | "bus" | "cutlery" | "dog" | "television" | "moon"
+  | "jacket" | "pants" | "dress" | "skirt" | "shoes" | "sweater" | "boots" | "hat" | "suit" | "tie"
+  | "ahead" | "turnRight" | "turnLeft" | "crossing" | "stairs" | "downhill" | "bridge" | "uTurn" | "trafficLight" | "park"
+  | "mail" | "printer" | "pen" | "boss" | "presentation" | "handshake";

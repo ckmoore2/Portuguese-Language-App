@@ -73,7 +73,7 @@ export const CIPLE_URL = "https://caple.letras.ulisboa.pt/exame/2/ciple";
 
 /** Each part of the A2 exam beside the practice that prepares for it, gaps included. */
 export const EXAM_PARTS = [
-  { part: "Reading and writing", weight: 0.45, inApp: "Reading rounds, picture rounds and stories. Typed recall practices spelling.", gap: "Longer texts, and writing whole messages" },
+  { part: "Reading and writing", weight: 0.45, inApp: "Reading rounds, picture rounds, stories and short messages to write. Lessons and recall practice typing.", gap: "Longer texts, a real form, and a person marking your writing" },
   { part: "Listening", weight: 0.3, inApp: "Listening rounds with the words hidden", gap: "Longer recordings with several speakers" },
   { part: "Speaking", weight: 0.25, inApp: "Speaking rounds, lessons and tutor role-play", gap: "Talking with an examiner and another candidate" },
 ] as const;

@@ -7,14 +7,15 @@ import {
 } from "@/lib/compete/rules";
 import type { GameId, Leaver, MatchSettings } from "@/lib/compete/types";
 import { BADGES, type BadgeStats } from "@/lib/content/badges";
-import type { CefrLevel, ContextCategory, EventType, MissionType, Region, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
+import type { CefrLevel, ContextCategory, EventType, MissionType, Region, StudyKind, TeachingStyle, Timeline, Weakness } from "@/lib/domain";
 import type { CompletedRound } from "@/lib/game/types";
 import { NEW_CARD, schedule, type Recall } from "@/lib/session/srs";
-import { judgeProgress, KEPT_INTERVAL_DAYS, SKILLS } from "@/lib/standards";
+import type { StudyRecord } from "@/lib/session/path";
+import { judgeProgress, KEPT_INTERVAL_DAYS, missionMeetsStandard, SKILLS, STANDARD } from "@/lib/standards";
 import type { Db } from "./client";
 import {
   activityDays, badges, gameProgress, leagueWeeks, learningEvents, matches, matchPlayers, pedagogyProfile, players, pledges, podMembers, pods,
-  reviewCards, storyLines, userContext, users,
+  reviewCards, storyLines, studyResults, userContext, users,
 } from "./schema";
 
 /** The database or an open transaction. */
@@ -179,6 +180,34 @@ export async function missionStats(db: Db, userId: string) {
     .groupBy(gameProgress.missionType);
 }
 
+/** Missions that met the standard at least once. */
+export async function metMissions(db: Db, userId: string): Promise<MissionType[]> {
+  // Every skill at the bar means the average is too, so the database can skip the rest.
+  const rows = await db
+    .select({ missionType: gameProgress.missionType, rounds: gameProgress.objectivesCompleted })
+    .from(gameProgress)
+    .where(and(eq(gameProgress.userId, userId), gte(gameProgress.accuracyScore, STANDARD)));
+  const met = rows.filter(({ rounds }) => missionMeetsStandard(rounds));
+  return [...new Set(met.map((row) => row.missionType))];
+}
+
+export async function saveStudy(db: Db, userId: string, result: { kind: StudyKind; itemId: string; score: number | null }) {
+  await db
+    .insert(studyResults)
+    .values({ userId, kind: result.kind, itemId: result.itemId, best: result.score })
+    .onConflictDoUpdate({
+      target: [studyResults.userId, studyResults.kind, studyResults.itemId],
+      set: { best: sql`greatest(${studyResults.best}, excluded.best)`, tries: sql`${studyResults.tries} + 1`, updatedAt: new Date() },
+    });
+}
+
+export async function studyRecords(db: Db, userId: string): Promise<StudyRecord[]> {
+  return db
+    .select({ kind: studyResults.kind, itemId: studyResults.itemId, best: studyResults.best, tries: studyResults.tries })
+    .from(studyResults)
+    .where(eq(studyResults.userId, userId));
+}
+
 /** Newest first. 60 missions is more than the standards ever look back over. */
 export async function recentPlays(db: Db, userId: string, limit = 60) {
   return db
@@ -236,7 +265,7 @@ export async function updateProfile(db: Db, userId: string, change: { displayNam
 
 /** Everything stored about one learner, for their own copy. Embeddings are left out: they are only an index of the notes. */
 export async function exportLearner(db: Db, userId: string) {
-  const [profile, teaching, notes, events, missions, reviews, days, earned, player, games, league, pod, story, coinGoals] = await Promise.all([
+  const [profile, teaching, notes, events, missions, reviews, days, earned, player, games, league, pod, story, coinGoals, study] = await Promise.all([
     db.select().from(users).where(eq(users.id, userId)),
     db.select().from(pedagogyProfile).where(eq(pedagogyProfile.userId, userId)),
     db
@@ -262,9 +291,10 @@ export async function exportLearner(db: Db, userId: string) {
     db.select().from(podMembers).where(eq(podMembers.userId, userId)),
     db.select().from(storyLines).where(eq(storyLines.userId, userId)),
     db.select().from(pledges).where(eq(pledges.userId, userId)),
+    db.select().from(studyResults).where(eq(studyResults.userId, userId)),
   ]);
   return {
-    profile: profile[0] ?? null, teaching: teaching[0] ?? null, notes, events, missions, reviews,
+    profile: profile[0] ?? null, teaching: teaching[0] ?? null, notes, events, missions, reviews, study,
     activity: days, badges: earned, player: player[0] ?? null, games, league, pod: pod[0] ?? null, story, coinGoals,
   };
 }

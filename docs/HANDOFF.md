@@ -9,6 +9,17 @@
 
 The translator has not been run with a real AI model, and login has not been run against a real Supabase project.
 
+### Lessons from A1 to A2, also 22 December
+- **Lessons** (`/learn`): 14 units, each with lessons, a mission, a story and a writing task. 32 lessons, 14 stories, 14 writing tasks and 14 missions in all
+- Every lesson ends with four exercises: choose, put in order, type. A clue after the first miss, the answer after the second
+- The session follows results: next unmet lesson, the unit's mission, then a mission from the learner's goals (`src/lib/session/path.ts`)
+- Writing is checked on the device. With an AI key, `/api/writing` gives clues first and a correction after a change. Text is never saved
+- The tutor knows the current unit, asks for a try first, and gives a clue before a fix
+- One new table, `study_results`, in `drizzle/0005_study_results.sql`. Run `npm run db:migrate` on any hosted database
+- People who already used the app keep mission results, but lessons start unmet because the old version didn't score them
+
+Topics and grammar points were compared with public outlines. No course text, audio or word list was copied. An AI wrote the Portuguese and a second AI pass corrected it; **no native speaker has read it**. Writing feedback has not been run with a real AI model. Results comparable to a taught course have not been tested.
+
 ### Games and competing, also 22 December
 - **Compete** (optional): seven games. Sprint (60 seconds), trivia, a tram board game, pairs, a word puzzle, hangman, and a speaking trial with tongue twisters
 - On your own, 1 on 1, random groups of 4, 6 or 8, or friends with a code. Level and language direction for the sprint. Ranked sprints change an Elo rating and earn weekly league points (Bronze, Silver, Gold)
@@ -40,17 +51,17 @@ Known gaps:
 ## Built
 - Onboarding: region, goals, level, timeline, learning style
 - Session rotation: typed recall, lesson, game, fact, **break**, then lesson or story, game or tutor, exit check, fact
-- Eight missions on one engine: Cascading Café, Next Stop, Finding Home, At the Pharmacy, Market Day, Take a Number, At the Health Center, Meeting People
+- Fourteen missions on one engine (`src/lib/content/missions.ts`)
 - Standards for missions, sessions, skills and words (`docs/STANDARDS.md`), and a study plan (`docs/LEARNING-PLAN.md`)
-- A Your progress page: skill levels, next steps, what Portugal asks for, and the A2 exam beside the app
+- A Your progress page: skill levels, next steps, what Portugal asks for, the A2 exam beside the app, and free ways to learn elsewhere
 - All six activities from the brief, in every mission
 - Tutor with memory, a notes page where the learner can delete what it knows, and a sources page
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-217 automated tests, typecheck, lint and production build pass.
+310 automated tests, typecheck, lint and production build pass.
 
-58 Playwright tests (29 at phone width, 29 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all eight missions, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+72 Playwright tests (36 at phone width, 36 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fourteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 
@@ -58,7 +69,7 @@ GitHub Actions runs the unit tests, typecheck, lint and build on every pull requ
 - The tutor chat screen has not been used in a browser. It needs an AI key.
 - Browser tests ran in Chrome only, not in Safari or on a real phone.
 - No live call has been made to Azure, OpenAI, Claude, Gemini or Supabase.
-- Most of the Portuguese was written by an AI. 47 of 89 word-list entries were confirmed in published sources. Lessons and stories were not reviewed line by line. **A native speaker from Portugal should review everything before anyone relies on it.**
+- Most of the Portuguese was written by an AI. 109 of 151 word-list entries have a published source, though some sources confirm only the main word. Lessons, stories and writing tasks had an AI review, not a human one. **A native speaker from Portugal should review everything before anyone relies on it.**
 - The four newest missions, two newest lessons and their art need the same review. *Tradução certificada*, *dores nas costas*, *um pão* and *tirar fotografias* have no dictionary page recorded.
 - The 80% standard and the 60-point speaking mark are product choices with reasons, not validated cutoffs. No one has compared them with real CIPLE results.
 - Accent notes in `regions.ts` have no source yet.
@@ -84,13 +95,13 @@ Dictionary corrections already made: *tosta-mista* takes a hyphen, and a one-way
 4. Send the word list, lessons, stories and accent notes to a native reviewer from Portugal. Update `checkedAt`.
 5. Connect Supabase, run migrations, and test sign-in with two accounts to confirm neither can see the other's data.
 6. Before opening sign-ups: move the rate limiter in `src/lib/api/guard.ts` to a shared store, and close the open items in `docs/COMPLIANCE.md`.
-7. In January 2027, re-read the residence sources in `src/lib/content/residence.ts`. New nationality rules start on 1 January.
-8. Then add content: longer listening, more stories and written messages. These are the biggest gaps between the app and the A2 exam.
+7. In January 2027, re-read the residence sources in `src/lib/content/residence.ts`. New nationality rules start on 1 January. Re-check `src/lib/content/free-resources.ts` too: AIMA's free course was down for maintenance on 22 December, so remove its `notice` once it opens.
+8. Then add longer listening with several speakers, and longer texts. These are the biggest gaps left between the app and the A2 exam.
 
 ## Known limits
 - Reloading mid-session restarts the session. Finished games are saved.
 - The 60-point speaking mark in `standards.ts` comes from Microsoft's default. Tune it with real recordings.
 - Session results show at the end and aren't saved. Mission results and word reviews are.
-- Phases advance by finished missions, not sessions. A session has two, so phase 2 starts during the second session.
+- Phases advance by finished units (1, 4 and 9), not by missions played.
 - Vitest 5 does not list Node 25 as supported. Tests pass on it with a warning; Node 24 is the safe choice.
 - `npm audit` reported 4 moderate advisories when the dev tools were installed. Review them; don't run `npm audit fix --force` blindly.

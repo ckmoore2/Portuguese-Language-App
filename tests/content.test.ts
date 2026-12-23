@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { FACTS, factsForRegion } from "@/lib/content/facts";
+import { FREE_RESOURCES } from "@/lib/content/free-resources";
 import { LESSONS } from "@/lib/content/lessons";
 import { itemsForRegion, MISSIONS } from "@/lib/content/missions";
 import { REGION_PROFILES } from "@/lib/content/regions";
 import { STORIES } from "@/lib/content/stories";
-import { REGIONS } from "@/lib/domain";
+import { UNITS } from "@/lib/content/curriculum";
+import { WRITING_TASKS } from "@/lib/content/writing";
+import { MISSION_TYPES, REGIONS } from "@/lib/domain";
 import { composeOrder } from "@/lib/game/engine";
-import { findBrazilianForms, normalize } from "@/lib/language/ptpt";
+import { checkTyped, findBrazilianForms, normalize } from "@/lib/language/ptpt";
+import { matchesSentence, tilesFor } from "@/lib/study/practice";
+import { checkWriting } from "@/lib/study/writing";
 
 const missions = Object.values(MISSIONS);
 
@@ -14,7 +19,9 @@ describe("teaching content", () => {
   it("contains no flagged Brazilian forms", () => {
     const portuguese = [
       ...missions.flatMap((m) => m.items.map((i) => i.phrase)),
-      ...LESSONS.flatMap((l) => [...l.examples, ...l.sound.words].map((e) => e.pt)),
+      ...LESSONS.flatMap((l) => [...l.examples, ...(l.sound?.words ?? [])].map((e) => e.pt)),
+      ...LESSONS.flatMap((l) => l.practice.flatMap((x) => (x.kind === "choose" ? [x.prompt.replace("___", x.answer)] : [x.pt, ...x.accept]))),
+      ...WRITING_TASKS.flatMap((task) => task.model.map((line) => line.pt)),
       ...STORIES.flatMap((s) => s.lines.map((l) => l.pt)),
       ...FACTS.map((f) => f.phrase.pt),
       ...REGIONS.flatMap((r) => REGION_PROFILES[r].localWords.map((w) => w.pt)),
@@ -22,8 +29,8 @@ describe("teaching content", () => {
     for (const text of portuguese) expect(findBrazilianForms(text), text).toEqual([]);
   });
 
-  it("has unique item ids across missions, because reviews look items up by id", () => {
-    const ids = missions.flatMap((m) => m.items.map((i) => i.id));
+  it("has unique ids across missions and lessons, because reviews and trouble spots look things up by id", () => {
+    const ids = [...missions.flatMap((m) => m.items.map((i) => i.id)), ...LESSONS.map((l) => l.id)];
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -40,8 +47,57 @@ describe("teaching content", () => {
 
   it("only glosses words that appear in the story", () => {
     for (const story of STORIES) {
-      const words = new Set(story.lines.flatMap((l) => l.pt.toLowerCase().match(/\p{L}+/gu) ?? []));
+      const words = new Set(story.lines.flatMap((l) => l.pt.toLowerCase().match(/\p{L}+(?:-\p{L}+)*/gu) ?? []));
       for (const word of Object.keys(story.glosses)) expect(words.has(word), `${story.id}: ${word}`).toBe(true);
+    }
+  });
+
+  it("puts every lesson, mission, story and writing task in exactly one unit", () => {
+    const sorted = (ids: readonly string[]) => [...ids].sort();
+    expect(sorted(UNITS.flatMap((unit) => unit.lessons))).toEqual(sorted(LESSONS.map((lesson) => lesson.id)));
+    expect(sorted(UNITS.map((unit) => unit.mission))).toEqual(sorted(MISSION_TYPES));
+    expect(sorted(UNITS.map((unit) => unit.story))).toEqual(sorted(STORIES.map((story) => story.id)));
+    expect(sorted(UNITS.map((unit) => unit.writing))).toEqual(sorted(WRITING_TASKS.map((task) => task.id)));
+    expect(UNITS.map((unit) => unit.level)).toEqual(sorted(UNITS.map((unit) => unit.level)));
+  });
+
+  it("gives every lesson four exercises that can be answered, with wrong choices that are wrong", () => {
+    for (const lesson of LESSONS) {
+      expect(lesson.practice, lesson.id).toHaveLength(4);
+      for (const exercise of lesson.practice) {
+        if (exercise.kind === "choose") {
+          expect(exercise.prompt.split("___"), exercise.prompt).toHaveLength(2);
+          expect(new Set([exercise.answer, ...exercise.wrong]).size).toBe(exercise.wrong.length + 1);
+          // Every clue should guide, not give the answer away.
+          expect(normalize(exercise.rule).split(" "), exercise.rule).not.toContain(normalize(exercise.answer).split(" ").length === 1 && exercise.answer.length > 3 ? normalize(exercise.answer) : "");
+        } else {
+          expect(matchesSentence(exercise.pt, exercise)).toBe(true);
+          expect(matchesSentence(exercise.en, exercise)).toBe(false);
+        }
+        if (exercise.kind === "build") {
+          const tiles = tilesFor(exercise, 1);
+          expect(tiles).toHaveLength(exercise.pt.split(" ").length + exercise.extra.length);
+          for (const extra of exercise.extra) expect(exercise.pt.toLowerCase().replace(/[^\p{L}\s-]/gu, "").split(" "), exercise.pt).not.toContain(extra.toLowerCase());
+        }
+      }
+    }
+  });
+
+  it("finds every point in its own model answers, and none in an empty message", () => {
+    for (const task of WRITING_TASKS) {
+      const text = task.model.map((line) => line.pt).join(" ");
+      const result = checkWriting(task, text);
+      expect(result.points.filter((point) => !point.found).map((point) => point.ask), task.id).toEqual([]);
+      expect(result.enoughWords, task.id).toBe(true);
+      expect(checkWriting(task, "").points.some((point) => point.found)).toBe(false);
+    }
+  });
+
+  it("keeps words in one mission far enough apart to grade", () => {
+    for (const mission of missions) {
+      for (const a of mission.items) for (const b of mission.items) {
+        if (a.id !== b.id && a.en !== b.en) expect(checkTyped(a.phrase, b.phrase), `${a.phrase} / ${b.phrase}`).toBe("wrong");
+      }
     }
   });
 
@@ -49,6 +105,12 @@ describe("teaching content", () => {
     for (const fact of FACTS) expect(fact.sources.length).toBeGreaterThan(0);
     expect(factsForRegion("porto")[0].regions).toContain("porto");
     expect(factsForRegion("porto").some((f) => f.id === "navegante")).toBe(false);
+  });
+
+  it("lists each free resource once, over a secure link", () => {
+    const urls = FREE_RESOURCES.map((resource) => resource.link.url);
+    expect(new Set(urls).size).toBe(urls.length);
+    for (const url of urls) expect(new URL(url).protocol, url).toBe("https:");
   });
 
   it("builds natural orders", () => {

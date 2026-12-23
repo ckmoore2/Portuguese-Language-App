@@ -12,13 +12,14 @@ const STORED = [
   ["The date and version of the terms you accepted", "To show what was agreed", "Our legitimate interest in keeping a record"],
   ["Region, level, timeline, goals and an optional name", "To choose lessons and missions", "Needed to provide the app"],
   ["Mission results, words due for review, words you looked up, and mistakes with short quotes from tutor chats", "To plan practice and show progress", "Needed to provide the app"],
+  ["Which lessons, stories and writing tasks you finished, how many times, and your best score. Never what you wrote", "To choose your next lesson", "Needed to provide the app"],
   ["Short notes from tutor conversations", "So the tutor remembers your goals", "Our legitimate interest in useful lessons. You can turn this off in settings"],
   ["Which days you practiced, points, coins, coin goals, badges and your time zone", "To run streaks, badges and daily goals", "Needed to provide the app"],
   ["If you join the games: a player name you pick from a list, matches, scores, rating, league, pod, pod story lines and whether you checked in by voice", "To run matches, leaderboards and study pods", "Needed to provide a feature you chose to join"],
 ];
 const COMPANIES = [
   ["Supabase", "Accounts and the database", "Everything in the table above"],
-  ["Anthropic, OpenAI or Google, whichever one is switched on", "The tutor, the translator and checking pod story lines", "Your messages, the text you translate, your pod's story lines, and for the tutor your region, level, timeline, trouble spots and notes"],
+  ["Anthropic, OpenAI or Google, whichever one is switched on", "The tutor, the translator, writing feedback and checking pod story lines", "Your messages, the text you translate, writing you ask it to check, your pod's story lines, and for the tutor your region, level, timeline, current lessons, trouble spots and notes"],
   ["Microsoft Azure", "Reading Portuguese aloud and scoring speech", "The text to read, and your recording while it's being scored"],
   ["OpenAI", "Backup speech recognition, and finding related notes", "Your recording, or the text of your notes and latest message"],
 ];

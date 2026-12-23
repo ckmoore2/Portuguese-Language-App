@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { STORIES } from "@/lib/content/stories";
+import { UNITS } from "@/lib/content/curriculum";
+import { findLesson } from "@/lib/content/lessons";
+import { findStory } from "@/lib/content/stories";
+import { findWriting } from "@/lib/content/writing";
 import { MISSIONS } from "@/lib/content/missions";
-import { button, expectNoSidewaysScroll, playMission, recordAndSelfCheck, setUp, spoken, typeRecall, useVoice } from "./helpers";
+import { answerPractice, button, expectNoSidewaysScroll, playMission, recordAndSelfCheck, setUp, spoken, typeRecall, useVoice } from "./helpers";
 
 let crashes: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -11,9 +14,9 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(crashes).toEqual([]));
 
-for (const { level, opener } of [
-  { level: "I'm brand new", opener: "lesson" },
-  { level: "I can handle simple errands", opener: "story" },
+for (const { level, opener, unit, games } of [
+  { level: "I'm brand new", opener: "lesson", unit: UNITS[0], games: ["Cascading Café", "Next Stop"] },
+  { level: "I can handle simple errands", opener: "story", unit: UNITS.find((unit) => unit.level === "A2")!, games: ["Finding Your Way", "Cascading Café"] },
 ] as const) {
   test(`a full session with a break, second half opening with a ${opener}`, async ({ page }) => {
     await page.clock.install();
@@ -25,10 +28,10 @@ for (const { level, opener } of [
     await recordAndSelfCheck(page);
     await expect(page.getByText("Good. Listen for this pattern as you go.")).toBeVisible();
     await expectNoSidewaysScroll(page);
-    await button(page, "Continue").click();
+    await answerPractice(page, findLesson(unit.lessons[0])!);
 
     // Game, then a fact
-    await playMission(page, "Cascading Café");
+    await playMission(page, games[0]);
     await button(page, "Next: Life in Portugal").click();
     await expect(page.getByText(/^Sources?, read/)).toBeVisible();
     await expectNoSidewaysScroll(page);
@@ -42,22 +45,24 @@ for (const { level, opener } of [
     await button(page, "Start the next part").click();
 
     if (opener === "story") {
-      const story = STORIES[0];
+      const story = findStory(unit.story)!;
+      const [word, meaning] = Object.entries(story.glosses)[0];
       await expect(page.getByRole("heading", { name: story.title })).toBeVisible();
-      await button(page, "esquina").click();
-      await expect(page.getByText("esquina: corner")).toBeVisible();
+      await button(page, word).first().click();
+      await expect(page.getByText(`${word}: ${meaning}`)).toBeVisible();
       await button(page, "Show English").click();
       await expect(page.getByText(story.lines[0].en)).toBeVisible();
       await expect(button(page, "Continue")).toBeDisabled();
       await button(page, story.question.options[story.question.answer]).click();
       await expectNoSidewaysScroll(page);
+      await button(page, "Continue").click();
     } else {
       await expect(page.getByRole("heading", { name: "Shadow it" })).toBeVisible();
       await button(page, "I can't speak right now").click();
+      await answerPractice(page, findLesson(unit.lessons[1])!);
     }
-    await button(page, "Continue").click();
 
-    await playMission(page, "Next Stop");
+    await playMission(page, games[1]);
     await button(page, "Next: Exit check").click();
     await typeRecall(page, "Exit check");
     await button(page, "Continue").click();
@@ -69,6 +74,46 @@ for (const { level, opener } of [
     await expect(page.getByText("Played once, best 100%")).toHaveCount(2);
   });
 }
+
+test("lessons lists every unit, and a lesson, story and message can be done from it", async ({ page }) => {
+  const [unit] = UNITS;
+  await setUp(page);
+  await page.getByRole("link", { name: "Lessons" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
+  for (const { title } of UNITS) await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByText("You're here")).toHaveCount(1);
+  await expectNoSidewaysScroll(page);
+
+  // A lesson with one wrong answer first: the clue shows, and a second try still meets the standard
+  const lesson = findLesson(unit.lessons[0])!;
+  await page.getByRole("link", { name: lesson.title }).click();
+  await answerPractice(page, lesson, { missFirst: true });
+  await expect(page.locator(`#${unit.id}`)).toContainText(`${lesson.title}, met`);
+
+  // A story
+  const story = findStory(unit.story)!;
+  await page.getByRole("link", { name: story.titleEn }).click();
+  await button(page, story.question.options[story.question.answer]).click();
+  await button(page, "Continue").click();
+  await expect(page.locator(`#${unit.id}`)).toContainText(`${story.titleEn}, read`);
+
+  // A message: clues first, then the example
+  const task = findWriting(unit.writing)!;
+  await page.getByRole("link", { name: task.title }).click();
+  const message = page.getByLabel("Your message in Portuguese");
+  await message.fill("Olá!");
+  await button(page, "Check my message").click();
+  await expect(page.getByText(task.points[1].hint)).toBeVisible();
+  await expect(button(page, "Show an example")).toHaveCount(0);
+  await message.fill(task.model.map((line) => line.pt).join(" "));
+  await button(page, "Check again").click();
+  await expect(page.getByText("Every part is there.")).toBeVisible();
+  await button(page, "Show an example").click();
+  await expect(page.getByText(task.model[0].en)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await button(page, "Continue").click();
+  await expect(page.locator(`#${unit.id}`)).toContainText(`${task.title}, done`);
+});
 
 for (const { title } of Object.values(MISSIONS)) {
   test(`${title} can be played from the Today page`, async ({ page }) => {
@@ -91,6 +136,7 @@ test("progress shows levels, legal requirements and what is unmeasured", async (
   await expect(page.getByText("Needs more rounds")).toHaveCount(2);
   await expect(page.getByText("Not measured yet")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Permanent or EU long-term residence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free ways to learn" })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

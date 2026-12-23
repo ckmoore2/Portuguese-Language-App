@@ -21,6 +21,7 @@ export default async function TodayPage() {
         <div className="space-y-5">
           <h1>Rumo a {region.name.split(" ")[0]}</h1>
           <p className="max-w-prose">Bound for {region.name}. {region.summary} {region.accent}</p>
+          <p className="max-w-prose">Now: <Link href={`/learn#${plan.path.current.id}`} className="font-semibold underline">{plan.path.current.title}</Link>, level {plan.path.current.level}. {plan.path.current.canDo}</p>
           <p>You&apos;re in phase {plan.phase} of 4: {PHASE_NAMES[plan.phase].toLowerCase()}.</p>
           <div className="flex flex-wrap gap-3">
             <Link href="/session" className={buttonVariants({ size: "lg" })}>Start today&apos;s session</Link>
