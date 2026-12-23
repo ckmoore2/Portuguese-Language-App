@@ -47,7 +47,7 @@ export default async function PrivacyPage() {
       <section>
         <h2>What we store and why</h2>
         <Table head={["What", "What it's for", "Legal reason"]} rows={STORED} />
-        <p>We don&apos;t save voice recordings or the text you translate. We don&apos;t ask about race, health, immigration status or money, and the tutor is told not to note them. Please leave them out of your messages.</p>
+        <p>We don&apos;t save voice recordings or the text you translate. When you say a message three times against the clock, the recordings stay in your browser and go when you leave the page. We don&apos;t ask about race, health, immigration status or money, and the tutor is told not to note them. Please leave them out of your messages.</p>
       </section>
       <section>
         <h2>What other players see</h2>

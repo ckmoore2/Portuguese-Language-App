@@ -694,6 +694,94 @@ const NEXT_LESSONS: readonly Lesson[] = [
   },
 ];
 
-export const LESSONS: readonly Lesson[] = [...FIRST_LESSONS, ...DAILY_LESSONS, ...NEXT_LESSONS];
+/**
+ * Word families, look-alikes and more joined-up words. The key words were read in Infopédia and Priberam on
+ * 23 December 2026, and num, dum and pelo in Ciberdúvidas too. The full sentences are ours.
+ */
+const WORD_LESSONS: readonly Lesson[] = [
+  {
+    id: "words_tion",
+    title: "Words you almost know",
+    pattern: "-tion → -ção",
+    explanation:
+      "Many English words in -tion have a Portuguese twin in -ção, and the twins are feminine: a estação, a informação. The stress falls on that ending. It's a good guess, not a rule. A reservation is uma reserva, so check a dictionary when you're unsure.",
+    examples: [
+      { pt: "Onde fica a estação?", en: "Where is the station?" },
+      { pt: "Queria uma informação, se faz favor.", en: "I'd like some information, please." },
+      { pt: "É nesta direção?", en: "Is it in this direction?" },
+    ],
+    sound: {
+      title: "The o that sounds like oo",
+      tip: "In the middle or at the end of a word, an o without stress usually sounds like a short “oo”.",
+      words: [
+        { pt: "momento", en: "moment" },
+        { pt: "bonito", en: "pretty" },
+        { pt: "sapato", en: "shoe" },
+      ],
+    },
+    practice: [
+      choose("Onde fica a ___?", "Where is the station?", "estação", ["estado", "estações"], "You want one place, with the ending that matches -tion."),
+      choose("Preciso de ___ informação.", "I need some information.", "uma", ["um", "umas"], "Words in -ção are feminine. Here you ask for one piece of it."),
+      build("I'd like to make a reservation.", "Queria fazer uma reserva.", "This one breaks the pattern. The word is shorter, and still feminine.", ["um"]),
+      type("I'd like some information, please.", "Queria uma informação, se faz favor.", "Queria, then the -ção word, then please.", ["Queria algumas informações, se faz favor.", "Queria alguma informação, se faz favor.", "Queria informações, se faz favor.", "Queria umas informações, se faz favor.", "Queria informação, se faz favor."]),
+    ],
+  },
+  {
+    id: "false_friends",
+    title: "Words that fool you",
+    pattern: "puxar = pull",
+    explanation:
+      "Some words look English and mean something else. Puxar is to pull, and empurrar is to push. Uma livraria sells books, and uma biblioteca lends them. Esquisito means strange. Atualmente means nowadays, not “actually”.",
+    examples: [
+      { pt: "Puxe a porta, se faz favor.", en: "Pull the door, please." },
+      { pt: "Há uma livraria nesta rua?", en: "Is there a bookshop on this street?" },
+      { pt: "Este casaco é esquisito.", en: "This coat is strange." },
+    ],
+    practice: [
+      choose("Para abrir, ___ a porta.", "To open it, pull the door.", "puxe", ["empurre", "feche"], "It sounds like “push” and means the opposite."),
+      choose("Vou à ___ estudar.", "I'm going to the library to study.", "biblioteca", ["livraria", "papelaria"], "This place lends books. It doesn't sell them."),
+      build("These shoes are strange.", "Estes sapatos são esquisitos.", "Start with “these”. The describing word is plural too.", ["esquisito"], ["São esquisitos estes sapatos."]),
+      type("Is there a bookshop near here?", "Há uma livraria aqui perto?", "Há, then the place that sells books, then “near here”.", ["Há alguma livraria aqui perto?", "Há uma livraria perto daqui?", "Há alguma livraria perto daqui?", "Há aqui perto uma livraria?", "Há aqui perto alguma livraria?", "Há uma livraria aqui ao pé?", "Há alguma livraria aqui ao pé?", "Há uma livraria por perto?", "Há alguma livraria por perto?"]),
+    ],
+  },
+  {
+    id: "through_in_a",
+    title: "More small words that join up",
+    pattern: "por + o = pelo, em + um = num",
+    explanation:
+      "Por means “through”, “along” or “by”. Before a noun it joins the word for “the”: pelo, pela. In Portugal em usually joins um and uma as well: num café, numa rua. De um and dum are both correct, and dum is more common in speech.",
+    examples: [
+      { pt: "Siga pela rua principal.", en: "Go along the main street." },
+      { pt: "Passe pelo jardim.", en: "Go through the garden." },
+      { pt: "Moro numa rua calma.", en: "I live on a quiet street." },
+    ],
+    practice: [
+      choose("Siga ___ rua principal.", "Go along the main street.", "pela", ["pelo", "por"], "Join “along” with “the”. Rua is feminine."),
+      choose("O café fica ___ praça pequena.", "The café is in a small square.", "numa", ["num", "na"], "You need “in a”, not “in the”. Praça is feminine."),
+      build("Go through the garden and turn left.", "Passe pelo jardim e vire à esquerda.", "Join “through” with the o of o jardim.", ["pela"]),
+      type("I live in a small apartment.", "Moro num apartamento pequeno.", "Em joins with um.", ["Vivo num apartamento pequeno.", "Moro num pequeno apartamento.", "Vivo num pequeno apartamento."]),
+    ],
+  },
+  {
+    id: "words_ty_ly",
+    title: "More words you almost know",
+    pattern: "-ty → -dade, -ly → -mente",
+    explanation:
+      "Many words in -ty end in -dade, and they're feminine: a cidade, a eletricidade. Many words in -ly end in -mente: normalmente. The last e is barely spoken. The guess doesn't always work: a party is uma festa, and early is cedo.",
+    examples: [
+      { pt: "A eletricidade está incluída?", en: "Is electricity included?" },
+      { pt: "A cidade fica a dez minutos.", en: "The city is ten minutes away." },
+      { pt: "Normalmente, a rua é calma.", en: "The street is normally quiet." },
+    ],
+    practice: [
+      choose("A ___ está incluída na renda?", "Is the electricity included in the rent?", "eletricidade", ["elétrico", "eletricidades"], "Swap -ty for -dade, and keep it singular."),
+      choose("___, o prédio é calmo.", "The building is normally quiet.", "Normalmente", ["Normal", "Normalidade"], "Swap -ly for -mente."),
+      build("The city is ten minutes away.", "A cidade fica a dez minutos.", "Use fica, then a before the time.", ["em"]),
+      type("I normally work at home.", "Normalmente trabalho em casa.", "Swap -ly for -mente. Work ends in -o for “I”.", ["Normalmente eu trabalho em casa.", "Costumo trabalhar em casa.", "Trabalho normalmente em casa.", "Trabalho em casa normalmente."]),
+    ],
+  },
+];
+
+export const LESSONS: readonly Lesson[] = [...FIRST_LESSONS, ...DAILY_LESSONS, ...NEXT_LESSONS, ...WORD_LESSONS];
 
 export const findLesson = (id: string): Lesson | undefined => LESSONS.find((lesson) => lesson.id === id);

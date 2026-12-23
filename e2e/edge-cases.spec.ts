@@ -1,6 +1,6 @@
 import { LESSONS } from "@/lib/content/lessons";
 import { expect, test, type Page } from "@playwright/test";
-import { answerRound, button, expectNoSidewaysScroll, record, setUp, spoken, useVoice } from "./helpers";
+import { answerPractice, answerRound, button, expectNoSidewaysScroll, record, setUp, spoken, useVoice } from "./helpers";
 
 /** Plays up to the given round of the ticket mission. */
 async function openRound(page: Page, target: number) {
@@ -128,3 +128,64 @@ test("listen and repeat explains a missing voice, and recording still works", as
   expect(await spoken(page)).toEqual([]);
   await expect(button(page, "Record")).toBeEnabled();
 });
+
+test("a message is said three times in less time, and the first and last can be compared", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await page.clock.install();
+  await setUp(page);
+  await page.goto("/learn");
+  await page.getByRole("link", { name: "Order for the table" }).click();
+  await expect(page.getByRole("heading", { name: "Lines that may help" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  await button(page, "Record and start").click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lines that may help" })).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await page.clock.fastForward("01:01"); // the clock ends this turn
+  await expect(page.getByText("Turn 2 of 3: 45 seconds")).toBeFocused();
+
+  await button(page, "Start without recording").click();
+  await button(page, "I've finished").click();
+  await expect(page.getByText("Turn 3 of 3: 30 seconds")).toBeVisible();
+
+  await button(page, "Record and start").click();
+  await page.waitForTimeout(500);
+  await button(page, "I've finished").click();
+  await expect(page.getByRole("heading", { name: "You said it three times" })).toBeVisible();
+  await expect(page.getByText("First time: 60 seconds")).toBeVisible();
+  await expect(page.locator("audio")).toHaveCount(2);
+  await expectNoSidewaysScroll(page);
+
+  await button(page, "Go again").click();
+  await expect(page.getByText("Turn 1 of 3: 60 seconds")).toBeFocused();
+  await button(page, "Back to lessons").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
+});
+
+test("the timed speaking task still works when the microphone is blocked", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("blocked", "NotAllowedError"));
+  });
+  await setUp(page);
+  await page.goto("/learn/aloud/introduce");
+  await button(page, "Record and start").click();
+  await expect(page.getByText(/^The microphone is blocked/)).toBeVisible();
+  for (let turn = 1; turn <= 3; turn++) {
+    await button(page, "Start without recording").click();
+    await button(page, "I've finished").click();
+  }
+  await expect(page.getByText(/^Was the last time easier/)).toBeVisible();
+  await expect(page.locator("audio")).toHaveCount(0);
+});
+
+for (const id of ["words_tion", "false_friends", "through_in_a", "words_ty_ly"]) {
+  test(`the ${id} lesson can be finished`, async ({ page }) => {
+    await useVoice(page, "pt-PT");
+    await setUp(page);
+    await page.goto(`/learn/lesson/${id}`);
+    await answerPractice(page, LESSONS.find((lesson) => lesson.id === id)!);
+    await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
+  });
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { findAloud } from "@/lib/content/aloud";
 import { OUTLINES, OUTLINES_READ_ON } from "@/lib/content/curriculum";
 import { findLesson } from "@/lib/content/lessons";
 import { MISSIONS } from "@/lib/content/missions";
@@ -36,7 +37,7 @@ export default async function LearnPage() {
     <div className="space-y-14">
       <section className="space-y-4">
         <h1>Lessons</h1>
-        <p className="max-w-prose">Your daily session follows these units in order. You can also open anything here whenever you like. A unit is finished when each lesson and its mission reach {percent(STANDARD)}.</p>
+        <p className="max-w-prose">Your daily session follows these units in order. You can also open anything here whenever you like. A unit is finished when each lesson and its mission reach {percent(STANDARD)}. Lessons marked extra come up in your session but don&apos;t hold a unit back. In Speaking you say one message three times against the clock. It isn&apos;t scored.</p>
         <Link href="/session" className={buttonVariants({ size: "lg" })}>Start today&apos;s session</Link>
       </section>
       {LEVELS.map(({ level, title, intro }) => (
@@ -54,10 +55,11 @@ export default async function LearnPage() {
                   <p>{unit.canDo}</p>
                   <ul className="space-y-1.5">
                     {unit.lessons.map((id) => (
-                      <Item key={id} what="Lesson" href={`/learn/lesson/${id}`} title={findLesson(id)!.title} note={lessonsMet.includes(id) ? "met" : tried.has(id) ? "try again" : ""} />
+                      <Item key={id} what="Lesson" href={`/learn/lesson/${id}`} title={findLesson(id)!.title} note={lessonsMet.includes(id) ? "met" : tried.has(id) ? "try again" : unit.addedLater?.includes(id) ? "extra" : ""} />
                     ))}
                     <Item what="Story" href={`/learn/story/${unit.story}`} title={findStory(unit.story)!.titleEn} note={tried.has(unit.story) ? "read" : ""} />
                     <Item what="Writing" href={`/learn/writing/${unit.writing}`} title={findWriting(unit.writing)!.title} note={tried.has(unit.writing) ? "done" : ""} />
+                    <Item what="Speaking" href={`/learn/aloud/${unit.id}`} title={findAloud(unit.id)!.title} note="" />
                     <Item what="Mission" href={`/missions/${unit.mission}`} title={MISSIONS[unit.mission].title} note={missionMet ? "met" : ""} />
                   </ul>
                 </div>
@@ -82,7 +84,7 @@ export default async function LearnPage() {
 function Item({ what, href, title, note }: { what: string; href: string; title: string; note: string }) {
   return (
     <li className="flex flex-wrap gap-x-3">
-      <span className="w-16 text-muted-foreground">{what}</span>
+      <span className="w-18 text-muted-foreground">{what}</span>
       <span className="min-w-0 flex-1"><Link href={href} className="underline">{title}</Link>{note && <span className="text-muted-foreground">, {note}</span>}</span>
     </li>
   );

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ALOUD_ROUNDS, findAloud, usefulLines } from "@/lib/content/aloud";
 import { FACTS, factsForRegion } from "@/lib/content/facts";
 import { FREE_RESOURCES } from "@/lib/content/free-resources";
 import { LESSONS } from "@/lib/content/lessons";
@@ -81,6 +82,19 @@ describe("teaching content", () => {
         }
       }
     }
+  });
+
+  it("gives every unit a speaking task, with lines already taught and less time each turn", () => {
+    for (const [index, unit] of UNITS.entries()) {
+      const task = findAloud(unit.id);
+      const taught = UNITS.slice(0, index + 1).flatMap((entry) => entry.lessons);
+      expect(task, unit.id).toBeDefined();
+      expect(new Set(task!.cues).size).toBe(3);
+      for (const [lessonId] of task!.lines) expect(taught, `${unit.id}: ${lessonId}`).toContain(lessonId);
+      expect(usefulLines(task!).every(Boolean), unit.id).toBe(true);
+    }
+    expect([...ALOUD_ROUNDS]).toEqual([...ALOUD_ROUNDS].sort((a, b) => b - a));
+    expect(findAloud("constructor")).toBeUndefined();
   });
 
   it("finds every point in its own model answers, and none in an empty message", () => {

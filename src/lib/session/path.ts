@@ -46,7 +46,7 @@ export interface Path {
   /** The unit to work on now. Once every unit is done, the first one that needs a revisit, or else the last unit. */
   current: Unit;
   unitsDone: number;
-  /** Two lessons for today, the first from the current unit. */
+  /** Two lessons for today: the first from the current unit, the second one to catch up on, or else the next one. */
   lessons: [string, string];
   /** A story, or a short message to write: whichever this unit has had less of. */
   text: { kind: "story" | "writing"; id: string };
@@ -64,9 +64,11 @@ export function buildPath({ cefr, study, plays, metMissions }: PathInput): Path 
   const checked = UNITS.map((unit, index) => {
     const lessonsMet = unit.lessons.filter(lessonMet);
     const missionMet = metMissions.includes(unit.mission);
-    const done = missionMet && lessonsMet.length === unit.lessons.length;
+    // Lessons added later are caught up on below, so an update never takes back a finished unit.
+    const required = unit.lessons.filter((id) => !unit.addedLater?.includes(id));
+    const done = missionMet && required.every(lessonMet);
     const tired =
-      unit.lessons.every((id) => lessonMet(id) || tries("lesson", id) >= MOVE_ON_AFTER) && (missionMet || missionPlays(unit.mission) >= MOVE_ON_AFTER);
+      required.every((id) => lessonMet(id) || tries("lesson", id) >= MOVE_ON_AFTER) && (missionMet || missionPlays(unit.mission) >= MOVE_ON_AFTER);
     return { unit, lessonsMet, missionMet, status: (done ? "done" : tired ? "revisit" : index < start ? "assumed" : "ahead") as UnitStatus };
   });
   const active = checked.find((entry) => entry.status === "ahead");
@@ -78,8 +80,9 @@ export function buildPath({ cefr, study, plays, metMissions }: PathInput): Path 
     [...ids].sort((a, b) => Number(lessonMet(a)) - Number(lessonMet(b)) || tries("lesson", a) - tries("lesson", b));
   const open = (id: string) => !lessonMet(id) && tries("lesson", id) < MOVE_ON_AFTER;
   const first = current.lessons.find(open) ?? neediestFirst(current.lessons)[0];
+  const catchUp = checked.filter((entry) => entry.status === "done" || entry.status === "revisit").flatMap((entry) => entry.unit.addedLater ?? []).filter((id) => id !== first);
   const later = UNITS.slice(UNITS.indexOf(current)).flatMap((unit) => unit.lessons).filter((id) => id !== first);
-  const second = later.find(open) ?? neediestFirst(checked.filter((entry) => entry.status !== "assumed").flatMap((entry) => entry.unit.lessons).filter((id) => id !== first))[0];
+  const second = catchUp.find(open) ?? later.find(open) ?? neediestFirst(checked.filter((entry) => entry.status !== "assumed").flatMap((entry) => entry.unit.lessons).filter((id) => id !== first))[0];
 
   const writeNext = tries("writing", current.writing) < tries("story", current.story);
   return {
