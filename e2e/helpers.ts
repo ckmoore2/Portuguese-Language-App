@@ -16,13 +16,14 @@ export async function useVoice(page: Page, lang: "pt-PT" | "pt-BR") {
   await page.addInitScript((voiceLang) => {
     window.__spoken = [];
     class Utterance {
+      onend?: () => void;
       constructor(public text: string) {}
     }
     Object.defineProperty(window, "SpeechSynthesisUtterance", { value: Utterance });
     Object.defineProperty(window, "speechSynthesis", {
       value: {
         getVoices: () => [{ lang: voiceLang, name: "Test voice" }],
-        speak: (utterance: Utterance) => window.__spoken.push(utterance.text),
+        speak: (utterance: Utterance) => { window.__spoken.push(utterance.text); setTimeout(() => utterance.onend?.(), 400); },
         cancel: () => undefined,
         addEventListener: () => undefined,
       },
@@ -76,9 +77,11 @@ const optionFor = (page: Page, text: string) =>
 
 /** Answers the round on screen correctly, working only from what a learner could see or hear. */
 export async function answerRound(page: Page) {
-  const instruction = page.getByText(/^(Find the picture|Listen, then|Read this, then|Say the highlighted|Say this in)/);
+  const instruction = page.locator("p").filter({ hasText: /^(Find the picture|Listen, then|Read this, then|Say the highlighted|Say this in)/ });
   const kind = await instruction.innerText();
   if (kind.startsWith("Say ")) {
+    // Hearing the phrase first is offered only when its words are already on screen
+    await expect(button(page, "Listen, then repeat")).toHaveCount(kind.startsWith("Say the highlighted") ? 1 : 0);
     await recordAndSelfCheck(page);
     return;
   }

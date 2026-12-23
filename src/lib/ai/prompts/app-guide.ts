@@ -7,6 +7,7 @@ import { FREE_RESOURCES } from "@/lib/content/free-resources";
 export const APP_GUIDE = `Screens in the app:
 - Today: the unit you're on, today's session (recall, lesson with practice, game, fact, break, second half) and the list of missions.
 - Lessons: ${UNITS.length} units from A1 to A2 (${UNITS.map((unit) => unit.title).join(", ")}). Each has lessons, a story, a writing task and a mission. Everything is open at any time. A unit is finished when each lesson's practice and its mission reach 80%. After three tries the session moves on and the unit says Come back to this.
+- Listen, then repeat: in lessons and in missions where the learner says a word on screen. It plays the phrase, then opens the microphone.
 - Writing tasks: a check on the device looks for each part of the message. The AI gives clues first and a corrected version after a change. The text isn't saved.
 - Translate: English to European Portuguese and back. Text isn't saved.
 - Tutor: this chat. It has open conversation, app help, and 20 Questions, where New word starts another game.

@@ -24,9 +24,9 @@ for (const { level, opener, unit, games } of [
     await page.getByRole("link", { name: "Start today's session" }).click();
 
     // Lesson, with a recording
-    await expect(page.getByRole("heading", { name: "Shadow it" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Listen and repeat" })).toBeVisible();
     await recordAndSelfCheck(page);
-    await expect(page.getByText("Good. Listen for this pattern as you go.")).toBeVisible();
+    await expect(button(page, "Repeat the next line")).toBeVisible();
     await expectNoSidewaysScroll(page);
     await answerPractice(page, findLesson(unit.lessons[0])!);
 
@@ -57,7 +57,7 @@ for (const { level, opener, unit, games } of [
       await expectNoSidewaysScroll(page);
       await button(page, "Continue").click();
     } else {
-      await expect(page.getByRole("heading", { name: "Shadow it" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Listen and repeat" })).toBeVisible();
       await button(page, "I can't speak right now").click();
       await answerPractice(page, findLesson(unit.lessons[1])!);
     }
