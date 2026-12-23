@@ -250,6 +250,7 @@ function RoundView({ round, board, scaffolding, onReplay, onFinish }: RoundViewP
         <SpeakingPad
           finished={Boolean(outcome)}
           reference={round.pt}
+          model={round.kind === "say_item" ? round.spoken : undefined}
           mustInclude={round.kind === "say_order" ? targets.map((item) => item.label) : undefined}
           onResult={spoken}
         />
@@ -261,7 +262,7 @@ function RoundView({ round, board, scaffolding, onReplay, onFinish }: RoundViewP
       <div aria-live="polite">
         {misses > 0 && !outcome && (
           <p className="font-semibold text-brick">
-            {isSpoken(round.kind) ? "Not quite. Listen to the model, then try once more." : multiple ? "Not quite. Change your selection and check again." : "Not that one. Try once more."}
+            {round.kind === "say_item" ? "Not quite. Listen to the model, then try once more." : round.kind === "say_order" ? "Not quite. Check what wasn't heard, then try once more." : multiple ? "Not quite. Change your selection and check again." : "Not that one. Try once more."}
           </p>
         )}
         {misses > 0 && !outcome && round.kind === "say_item" && <SpeakButton text={round.spoken} slow />}

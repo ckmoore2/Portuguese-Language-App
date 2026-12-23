@@ -31,10 +31,14 @@ function Line({ pt, en }: { pt: string; en: string }) {
 
 /** Explains the pattern, then has the learner use it. */
 export function LessonView({ lesson, seed, onDone }: StepProps & { lesson: Lesson; seed: number }) {
-  const [shadowed, setShadowed] = useState(false);
+  /** How many example lines they have repeated or skipped. */
+  const [repeated, setRepeated] = useState(0);
+  const [lineIndex, setLineIndex] = useState(0);
   const [practicing, setPracticing] = useState(false);
   if (practicing) return <PracticeView lesson={lesson} seed={seed} onDone={onDone} />;
-  const model = lesson.examples[0];
+  const model = lesson.examples[lineIndex];
+  const lineDone = repeated > lineIndex;
+  const moreLines = lineIndex < lesson.examples.length - 1;
   return (
     <section className="space-y-8">
       <header className="space-y-4">
@@ -51,11 +55,14 @@ export function LessonView({ lesson, seed, onDone }: StepProps & { lesson: Lesso
         </div>
       )}
       <div className="space-y-3 border-l-4 border-sun bg-card p-5">
-        <h3>Shadow it</h3>
-        <p className="max-w-prose">Play the line, then say it right behind the speaker. Copy the rhythm before the individual sounds.</p>
-        <ul><Line {...model} /></ul>
-        <SpeakingPad reference={model.pt} finished={shadowed} onResult={({ passed }) => { if (passed !== false) setShadowed(true); }} />
-        {shadowed && <p>Good. Listen for this pattern as you go.</p>}
+        <h3>Listen and repeat</h3>
+        <p className="max-w-prose">You&apos;ll hear the line first. Then the microphone opens and it&apos;s your turn. Copy the rhythm before the individual sounds.</p>
+        <p>Line {lineIndex + 1} of {lesson.examples.length}</p>
+        <ul><Line key={model.pt} {...model} /></ul>
+        <SpeakingPad key={lineIndex} reference={model.pt} model={model.pt} finished={lineDone} onResult={({ passed }) => { if (passed !== false) setRepeated(lineIndex + 1); }} />
+        {lineDone && (moreLines
+          ? <Button variant="outline" size="lg" onClick={() => setLineIndex(lineIndex + 1)}>Repeat the next line</Button>
+          : <p>That was the last line. Listen for this pattern as you go.</p>)}
       </div>
       <Button size="lg" onClick={() => { stopSpeaking(); setPracticing(true); window.scrollTo({ top: 0 }); }}>Practice this pattern</Button>
     </section>

@@ -1,3 +1,4 @@
+import { LESSONS } from "@/lib/content/lessons";
 import { expect, test, type Page } from "@playwright/test";
 import { answerRound, button, expectNoSidewaysScroll, record, setUp, spoken, useVoice } from "./helpers";
 
@@ -75,7 +76,7 @@ test("a blocked microphone explains itself and can be skipped", async ({ page })
   await button(page, "Record").click();
   await expect(page.getByText(/^The microphone is blocked/)).toBeVisible();
   await button(page, "I can't speak right now").click();
-  await expect(page.getByText("Good. Listen for this pattern as you go.")).toBeVisible();
+  await expect(button(page, "Repeat the next line")).toBeVisible();
 });
 
 test("saving the plan again keeps one copy of a note", async ({ page }) => {
@@ -89,4 +90,41 @@ test("saving the plan again keeps one copy of a note", async ({ page }) => {
   }
   await page.goto("/notes");
   await expect(page.getByText("Bringing two kids", { exact: true })).toHaveCount(1);
+});
+
+test("a phrase plays first, then the microphone opens for the learner's turn", async ({ page }) => {
+  await useVoice(page, "pt-PT");
+  await page.addInitScript(() => {
+    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (options) => { window.__spoken.push("[microphone]"); return open(options); };
+  });
+  await setUp(page);
+  const [first, second] = LESSONS[0].examples;
+  await page.goto(`/learn/lesson/${LESSONS[0].id}`);
+  await button(page, "Listen, then repeat").click();
+  await expect(page.getByText("Your turn. Say it now")).toBeVisible();
+  expect(await spoken(page)).toEqual([first.pt, "[microphone]"]);
+  await expect(button(page, "Stop recording")).toBeFocused();
+  await page.waitForTimeout(300);
+  await button(page, "Stop recording").click();
+  await button(page, "Done comparing").click();
+  await button(page, "Repeat the next line").click();
+  await expect(page.getByText(`Line 2 of ${LESSONS[0].examples.length}`)).toBeVisible();
+
+  // Skipping while the phrase plays must not open the microphone afterward
+  await button(page, "Listen, then repeat").click();
+  await button(page, "I can't speak right now").click();
+  await page.waitForTimeout(800);
+  expect(await spoken(page)).toEqual([first.pt, "[microphone]", second.pt]);
+  await expectNoSidewaysScroll(page);
+});
+
+test("listen and repeat explains a missing voice, and recording still works", async ({ page }) => {
+  await useVoice(page, "pt-BR");
+  await setUp(page);
+  await page.goto(`/learn/lesson/${LESSONS[0].id}`);
+  await button(page, "Listen, then repeat").click();
+  await expect(page.getByText("This device has no voice from Portugal")).toBeVisible();
+  expect(await spoken(page)).toEqual([]);
+  await expect(button(page, "Record")).toBeEnabled();
 });

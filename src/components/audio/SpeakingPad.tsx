@@ -1,10 +1,11 @@
 "use client";
 
-import { Mic, Square } from "lucide-react";
+import { Ear, Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { startRecording, type Recording } from "@/lib/audio/client/recorder";
-import { stopSpeaking } from "@/lib/audio/client/speaker";
+import { speakToEnd, stopSpeaking, type SpeakOutcome } from "@/lib/audio/client/speaker";
+import { VoiceNotice } from "./SpeakButton";
 import type { SpeechAssessment } from "@/lib/audio/types";
 import { transcriptContains } from "@/lib/language/ptpt";
 import { SPEECH_PASS_SCORE } from "@/lib/standards";
@@ -16,6 +17,8 @@ export type SpeakingResult = { passed: boolean | null; /** They recorded it and 
 interface Props {
   /** The text to read aloud, or one valid answer when `mustInclude` is set. */
   reference: string;
+  /** Offers to play this first, then opens the microphone. Leave it out when hearing it would give away the answer. */
+  model?: string;
   /** Free answers pass when every one of these phrases was heard, whatever words surround them. */
   mustInclude?: readonly string[];
   onResult: (result: SpeakingResult) => void;
@@ -24,14 +27,17 @@ interface Props {
 }
 
 type State =
-  | { step: "idle" | "starting" | "recording" | "checking" }
+  | { step: "idle" | "listening" | "starting" | "recording" | "checking" }
   | { step: "scored"; assessment: SpeechAssessment }
   | { step: "heard"; transcript: string; missing: string[] }
   | { step: "self_check"; playbackUrl: string }
   | { step: "error"; message: string };
 
-export function SpeakingPad({ reference, mustInclude, onResult, finished = false }: Props) {
+export function SpeakingPad({ reference, model, mustInclude, onResult, finished = false }: Props) {
   const [state, setState] = useState<State>({ step: "idle" });
+  const [noVoice, setNoVoice] = useState<SpeakOutcome | null>(null);
+  const [echoing, setEchoing] = useState(false);
+  const recordButton = useRef<HTMLButtonElement>(null);
   const session = useRef<Awaited<ReturnType<typeof startRecording>> | null>(null);
   const alive = useRef(true);
   /** Goes up when the learner skips, so a slow result can't arrive after they've moved on. */
@@ -41,6 +47,12 @@ export function SpeakingPad({ reference, mustInclude, onResult, finished = false
   useEffect(() => {
     if (playbackUrl) return () => URL.revokeObjectURL(playbackUrl);
   }, [playbackUrl]);
+
+  const recording = state.step === "recording";
+  // The button they pressed is gone by the time the microphone opens, so hand focus to Stop.
+  useEffect(() => {
+    if (recording && echoing) recordButton.current?.focus();
+  }, [recording, echoing]);
 
   useEffect(() => {
     alive.current = true;
@@ -52,14 +64,28 @@ export function SpeakingPad({ reference, mustInclude, onResult, finished = false
 
   function skip() {
     attempt.current++;
+    if (state.step === "listening") stopSpeaking();
     session.current?.cancel();
     session.current = null;
     setState({ step: "idle" });
     onResult({ passed: null });
   }
 
-  async function start() {
+  async function listenThenRepeat(text: string) {
     const mine = ++attempt.current;
+    setNoVoice(null);
+    setState({ step: "listening" });
+    const outcome = await speakToEnd(text);
+    if (!alive.current || mine !== attempt.current) return;
+    if (outcome === "played") return start(true);
+    setState({ step: "idle" });
+    if (outcome !== "stopped") setNoVoice(outcome);
+  }
+
+  async function start(afterModel = false) {
+    const mine = ++attempt.current;
+    setNoVoice(null);
+    setEchoing(afterModel);
     setState({ step: "starting" });
     stopSpeaking(); // otherwise the microphone records the model voice
     try {
@@ -116,26 +142,36 @@ export function SpeakingPad({ reference, mustInclude, onResult, finished = false
     }
   }
 
-  const recording = state.step === "recording";
+  const busy = state.step === "listening" || state.step === "checking" || state.step === "starting";
   return (
     <div className="space-y-4">
       {!finished && <div className="flex flex-wrap items-center gap-4">
+        {model && !recording && (
+          <button type="button" disabled={busy} onClick={() => listenThenRepeat(model)}
+            className="inline-flex h-14 items-center gap-3 rounded-full bg-tile px-6 text-lg font-semibold text-white hover:bg-foreground disabled:opacity-60">
+            <Ear size={22} aria-hidden />
+            {state.step === "listening" ? "Listen…" : "Listen, then repeat"}
+          </button>
+        )}
         <button
+          ref={recordButton}
           type="button"
-          disabled={state.step === "checking" || state.step === "starting"}
-          onClick={recording ? finish : start}
+          disabled={busy}
+          onClick={recording ? finish : () => start()}
           className={cn(
             "inline-flex h-14 items-center gap-3 rounded-full px-6 text-lg font-semibold disabled:opacity-60",
             recording ? "bg-brick text-white" : "bg-sun text-foreground hover:bg-foreground hover:text-white",
           )}
         >
           {recording ? <Square size={20} aria-hidden /> : <Mic size={22} aria-hidden />}
-          {recording ? "Stop recording" : state.step === "checking" ? "Checking…" : state.step === "idle" || state.step === "starting" ? "Record" : "Record again"}
+          {recording ? "Stop recording" : state.step === "checking" ? "Checking…" : state.step === "idle" || state.step === "listening" || state.step === "starting" ? "Record" : "Record again"}
         </button>
         <Button variant="ghost" onClick={skip}>I can&apos;t speak right now</Button>
       </div>}
 
       <div aria-live="polite" className="space-y-2">
+        {recording && echoing && <p className="font-semibold">Your turn. Say it now, then press Stop recording.</p>}
+        <VoiceNotice outcome={noVoice} />
         {state.step === "error" && <p className="text-brick">{state.message}</p>}
         {state.step === "scored" && (
           <>

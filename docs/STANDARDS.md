@@ -24,6 +24,8 @@ Skill levels: **New** below 72%, **Familiar** 72–79%, **Meets the standard** 8
 | Listening | Hear it and pick, hear an order | Right choice with the words hidden |
 | Visual | Read it and pick the picture, read an order | Right choice from the pictures |
 
+Lessons and "say the item" rounds offer **Listen, then repeat**: the phrase plays, then the microphone opens. It still earns full credit, because the words are on screen anyway and the score is for pronunciation. "Say the order" rounds don't offer it, since hearing the phrase would give away the answer.
+
 If no scoring service is connected, speaking shows as **not measured**. It never counts as a pass.
 
 ## Why 80%
