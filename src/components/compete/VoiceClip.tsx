@@ -48,7 +48,7 @@ export function VoiceClip({ matchId, maxSeconds, onDone }: Props) {
       setStep("recording");
     } catch {
       if (!alive.current) return;
-      setError("The microphone isn't available. Allow it in your browser's site settings.");
+      setError("The microphone isn't available. Allow it in your browser's site settings, or in System Settings if you use the Mac app.");
       setStep("idle");
     }
   }

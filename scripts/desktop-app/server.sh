@@ -46,7 +46,7 @@ status() {
   port=$(running_port)
   if [ "$port" = "$TEST_PORT" ]; then
     echo "testing"
-  elif [ -n "$port" ] && curl -fsS -m 20 "http://localhost:$port/manifest.webmanifest" 2>/dev/null | grep -q "Mercury 3 Nine"; then
+  elif [ -n "$port" ] && curl -fsS -m 2 "http://localhost:$port/manifest.webmanifest" 2>/dev/null | grep -q "Mercury 3 Nine"; then
     echo "ready http://localhost:$port"
   elif [ -n "$port" ] || [ -n "$(own_pid)" ]; then
     echo "starting"
