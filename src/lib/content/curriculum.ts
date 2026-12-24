@@ -23,6 +23,11 @@ export interface Unit {
 
 export const UNITS: readonly Unit[] = [
   {
+    id: "patterns", level: "A1", title: "Spot the patterns",
+    canDo: "Decode European Portuguese vowel reduction, core connecting words and familiar cognate endings.",
+    lessons: ["ep_sound_bridge", "cognate_patterns"], mission: "sound_and_cognates", story: "nota_na_pasta", writing: "w_pattern_note",
+  },
+  {
     id: "order_food", level: "A1", title: "Order in a café",
     canDo: "Order something to eat and drink, and ask what it costs.",
     lessons: ["polite_request", "there_is"], mission: "cascading_cafe", story: "cafe_da_esquina", writing: "w_cafe_order",

@@ -266,7 +266,7 @@ export async function dueCards(db: Db, userId: string, limit = 8, now = new Date
   return rows.map((row) => row.itemId);
 }
 
-export async function updateProfile(db: Db, userId: string, change: { displayName?: string | null; saveTutorNotes?: boolean }) {
+export async function updateProfile(db: Db, userId: string, change: { displayName?: string | null; avatar?: string | null; saveTutorNotes?: boolean }) {
   await db.update(users).set(change).where(eq(users.id, userId));
 }
 

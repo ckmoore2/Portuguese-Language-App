@@ -7,6 +7,7 @@ import { REGION_PROFILES } from "@/lib/content/regions";
 import { listContext, missionStats } from "@/lib/db/repo";
 import type { CefrLevel, Timeline } from "@/lib/domain";
 import { requireLearner } from "@/lib/learner";
+import { AvatarPicker } from "./AvatarPicker";
 import { NameForm } from "./NameForm";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -32,6 +33,7 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-10">
       <h1>{learner.displayName ? `${learner.displayName}'s profile` : "Your profile"}</h1>
+      <AvatarPicker avatar={learner.avatar} />
       <NameForm name={learner.displayName} />
       <dl className="divide-y border-y">
         {rows.map(([term, value]) => (

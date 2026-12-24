@@ -8,7 +8,9 @@ import {
   Moon, PenLine, Presentation, Printer, Shirt, ShowerHead, Smartphone, TreePine, Tv, Undo2, UserRound, Users, Utensils,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import type { ReactNode } from "react";
+import { ITEM_IMAGES } from "@/lib/content/assets";
 import type { IconName } from "@/lib/game/types";
 
 const COFFEE = "#6b3f22";
@@ -112,6 +114,20 @@ const LINE: Partial<Record<IconName, LucideIcon>> = {
 };
 
 export function ItemArt({ icon, size = 48 }: { icon: IconName; size?: number }) {
+  const image = ITEM_IMAGES[icon];
+  if (image) {
+    return (
+      <Image
+        src={image}
+        alt=""
+        width={size}
+        height={size}
+        aria-hidden
+        className="shrink-0 rounded object-cover mix-blend-multiply"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   const drawn = DRAWN[icon];
   if (drawn) {
     return (

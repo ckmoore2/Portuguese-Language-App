@@ -156,9 +156,13 @@ describe("database (real Postgres with pgvector)", () => {
   it("tells the tutor which unit and patterns to practice, with names it can read", async () => {
     await addEvents(db, ANA, Array.from({ length: 9 }, () => ({ eventType: "grammar_error" as const, conceptTag: "need_to" })));
     const briefing = await buildBriefing(db, (await getLearner(db, ANA))!, "");
-    expect(briefing.unit).toMatchObject({ title: "Order in a café", patterns: ["Queria …, se faz favor.", "Há …? / Quanto custa …?"], known: ["Onde fica …?"] });
+    expect(briefing.unit).toMatchObject({
+      title: "Spot the patterns",
+      patterns: ["o → [u], e → [ɨ], final s → [ʃ], -ção → [sɐ̃w̃]", "-ção, -dade, -mente, -vel, -oso, -ista, -ismo"],
+      known: ["Onde fica …?"],
+    });
     const prompt = tutorPrompt(briefing, "journal", "cascading_cafe");
-    expect(prompt).toContain("Now studying: Order in a café");
+    expect(prompt).toContain("Now studying: Spot the patterns");
     expect(prompt).not.toContain("need_to");
     expect(prompt).toContain("Let the learner try first");
   });

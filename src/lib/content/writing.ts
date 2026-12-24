@@ -40,6 +40,20 @@ const POLITE = ["queria", "gostava", "gostaria", "podia", "podiam", "pode", "pod
 
 export const WRITING_TASKS: readonly WritingTask[] = [
   {
+    id: "w_pattern_note",
+    title: "A quick status note",
+    situation: "Leave a short note for a colleague about a folder and a system issue. Use connecting words and familiar cognates.",
+    minWords: 12,
+    points: [
+      { ask: "Say where something is using na or no", hint: "Join em with o or a.", anyOf: ["na", "no", "num", "numa"] },
+      { ask: "Add a connector", hint: "Try mas, ainda não, se or porque.", anyOf: ["mas", "ainda não", "se", "porque"] },
+      { ask: "Use a cognate ending in -ção, -dade or -mente", hint: "Examples: informação, solução, realidade, normalmente.", anyOf: ["informação", "solução", "realidade", "possibilidade", "normalmente", "rapidamente", "simplesmente", "naturalmente", "apresentação", "marcação", "situação", "informações", "soluções", "atualização", "aplicação", "cidade", "nação", "eletricidade", "atualmente"] },
+    ],
+    model: [
+      { pt: "A informação está na pasta, mas o sistema ainda não está a funcionar normalmente. Se o problema continuar, fale comigo na segunda-feira.", en: "The information is in the folder, but the system still isn't working normally. If the problem continues, speak with me on Monday." },
+    ],
+  },
+  {
     id: "w_cafe_order",
     title: "Order for a friend",
     situation: "You're at work and a friend is at the café. Send a message with your order.",

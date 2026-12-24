@@ -7,7 +7,7 @@ import { saveLoomCards } from "@/app/actions";
 import { SpeakButton, SpeakLine } from "@/components/audio/SpeakButton";
 import { Button } from "@/components/ui/button";
 import { stopSpeaking } from "@/lib/audio/client/speaker";
-import { LOOM, LOOM_CARDS, PASSAGE, ROUNDS, type LoomCard } from "@/lib/content/loom";
+import { COGNATE_RULES, CONTRACTIONS, FALSE_FRIENDS, LOOM, LOOM_CARDS, PASSAGE, ROUNDS, SOUND_FILTER, type LoomCard } from "@/lib/content/loom";
 import { PracticeView } from "./PracticeView";
 
 const stages = ["Listen for patterns", "Shadow the speaker", "Make it your own", "Retell from memory", "Check your understanding"];
@@ -47,6 +47,7 @@ export function LoomPlayer({ cards }: { cards: LoomCard[] }) {
           <h2>Listen closely</h2>
           <p><span lang="pt-PT">Na</span> combines <span lang="pt-PT">em + a</span>. In <span lang="pt-PT">está a funcionar</span>, the short <span lang="pt-PT">a</span> links the two verbs. Say them as one phrase.</p>
           <p>Listen for the nasal ending of <span lang="pt-PT">informação</span> and the quiet final vowel of <span lang="pt-PT">normalmente</span>.</p>
+          <p><strong>Register note.</strong> <span lang="pt-PT">Fala comigo</span> is informal (<span lang="pt-PT">tu</span>). With a stranger, boss or clerk, say <span lang="pt-PT">fale comigo</span>.</p>
         </div>
         <Button onClick={next}>Make three sentences</Button>
       </section>}
@@ -107,16 +108,107 @@ function Cards({ cards, next }: { cards: LoomCard[]; next: () => void }) {
 
 function Reference() {
   return <details className="rounded-lg border p-4">
-    <summary className="cursor-pointer font-semibold">Sound guide and word families</summary>
-    <p className="my-4">These are clues, not fixed rules. In much of Portugal an unstressed o often sounds like “oo”, an unstressed e can almost disappear, and final s or z can sound like “sh” before a pause.</p>
-    <SpeakLine text="momento, diferente, artes, voz" slow><span lang="pt-PT">momento · diferente · artes · voz</span></SpeakLine>
-    <p className="my-4"><strong>False friends.</strong> <span lang="pt-PT">Puxar</span> means pull, <span lang="pt-PT">constipado</span> means having a cold and <span lang="pt-PT">pasta</span> can mean folder. The food is usually <span lang="pt-PT">massa</span>.</p>
-    {(["particle", "cognate"] as const).map(kind => <details key={kind} className="border-t py-3">
-      <summary className="cursor-pointer font-semibold">{kind === "particle" ? "Connecting words and grammar" : "Cognate endings"}</summary>
-      <ul className="divide-y">{LOOM_CARDS.filter(c => c.kind === kind).map(c => <li key={c.id} className="py-3">
-        <SpeakLine text={c.pt}><strong lang="pt-PT">{c.pt}</strong> · {c.en}<p>{c.tip}</p></SpeakLine>
-      </li>)}</ul>
-    </details>)}
+    <summary className="cursor-pointer font-semibold">Sound guide, contractions and word families</summary>
+    <div className="mt-4 space-y-5">
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Sound-to-spelling filter</h2>
+        <p className="text-sm text-muted-foreground">These are clues for Lisbon-standard European Portuguese, not rigid rules.</p>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b text-muted-foreground">
+                <th className="py-2 pr-3 font-semibold">Written</th>
+                <th className="py-2 pr-3 font-semibold">EP sound</th>
+                <th className="py-2 pr-3 font-semibold">Example</th>
+                <th className="py-2 font-semibold">Cue</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {SOUND_FILTER.map(row => (
+                <tr key={row.written}>
+                  <td className="py-2 pr-3">{row.written}</td>
+                  <td className="py-2 pr-3 font-mono text-xs">{row.sound}</td>
+                  <td className="py-2 pr-3"><SpeakLine text={row.example} slow><span lang="pt-PT" className="font-semibold">{row.example}</span></SpeakLine></td>
+                  <td className="py-2">{row.cue}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="space-y-2 border-t pt-4">
+        <h2 className="text-xl font-semibold">Prepositions that join up</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b text-muted-foreground">
+                <th className="py-2 pr-3 font-semibold">Base</th>
+                <th className="py-2 pr-3 font-semibold">Meaning</th>
+                <th className="py-2 pr-3 font-semibold">+ o / a</th>
+                <th className="py-2 pr-3 font-semibold">+ um / uma</th>
+                <th className="py-2 font-semibold">Spoken EP note</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {CONTRACTIONS.map(row => (
+                <tr key={row.base}>
+                  <td className="py-2 pr-3 font-semibold" lang="pt-PT">{row.base}</td>
+                  <td className="py-2 pr-3">{row.meaning}</td>
+                  <td className="py-2 pr-3" lang="pt-PT">{row.definite}</td>
+                  <td className="py-2 pr-3" lang="pt-PT">{row.indefinite}</td>
+                  <td className="py-2"><SpeakLine text={row.speak} slow><span>{row.note}</span></SpeakLine></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="space-y-2 border-t pt-4">
+        <h2 className="text-xl font-semibold">Cognate suffix rules</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b text-muted-foreground">
+                <th className="py-2 pr-3 font-semibold">English</th>
+                <th className="py-2 pr-3 font-semibold">Portuguese</th>
+                <th className="py-2 pr-3 font-semibold">Examples</th>
+                <th className="py-2 font-semibold">Pronunciation cue</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {COGNATE_RULES.map(rule => (
+                <tr key={rule.enSuffix}>
+                  <td className="py-2 pr-3 font-mono text-xs">{rule.enSuffix}</td>
+                  <td className="py-2 pr-3 font-semibold" lang="pt-PT">{rule.ptSuffix}</td>
+                  <td className="py-2 pr-3"><SpeakLine text={rule.ptExample.replaceAll(" / ", ", ")} slow><span lang="pt-PT" className="font-semibold">{rule.ptExample}</span> <span className="text-muted-foreground">({rule.enExample})</span></SpeakLine></td>
+                  <td className="py-2">{rule.cue}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="space-y-2 border-t pt-4">
+        <h2 className="text-xl font-semibold">Watch out: false friends</h2>
+        <ul className="divide-y text-sm">
+          {FALSE_FRIENDS.map(item => (
+            <li key={item.pt} className="py-2">
+              <SpeakLine text={item.pt} slow><strong lang="pt-PT">{item.pt}</strong> — {item.means}. <span className="text-muted-foreground">{item.trap}</span></SpeakLine>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {(["particle", "cognate"] as const).map(kind => <details key={kind} className="border-t pt-3">
+        <summary className="cursor-pointer font-semibold">{kind === "particle" ? "All connecting-word cards" : "All cognate cards"}</summary>
+        <ul className="divide-y">{LOOM_CARDS.filter(c => c.kind === kind).map(c => <li key={c.id} className="py-3">
+          <SpeakLine text={c.pt}><strong lang="pt-PT">{c.pt}</strong> · {c.en}<p>{c.tip}</p></SpeakLine>
+        </li>)}</ul>
+      </details>)}
+    </div>
   </details>;
 }
 

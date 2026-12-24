@@ -20,6 +20,8 @@ export const users = pgTable("users", {
   relocationTimeline: text("relocation_timeline").$type<Timeline>().notNull(),
   /** Optional. What the app calls the learner. */
   displayName: text("display_name"),
+  /** Optional. Preset illustrated avatar id from AVATAR_IDS. */
+  avatar: text("avatar"),
   /** Whether finished tutor conversations add to the learner's notes. */
   saveTutorNotes: boolean("save_tutor_notes").notNull().default(true),
   /** Decides when a day ends for streaks. Sent by the browser. */

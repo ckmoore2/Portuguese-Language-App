@@ -11,6 +11,12 @@ export interface AloudTask {
 }
 
 const TASKS: Readonly<Record<string, AloudTask>> = {
+  patterns: {
+    title: "Leave a message about work",
+    prompt: "Tell a colleague where to find something, and what still isn't working.",
+    cues: ["Where the information is", "What isn't working yet", "When you can talk"],
+    lines: [["ep_sound_bridge", 2], ["cognate_patterns", 2]],
+  },
   order_food: {
     title: "Order for the table",
     prompt: "You're at a café with a friend. Order for both of you.",

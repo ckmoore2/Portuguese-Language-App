@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Privacy" };
 const STORED = [
   ["Your email and a scrambled form of your password", "To log you in", "Needed to provide the app you signed up for"],
   ["The date and version of the terms you accepted", "To show what was agreed", "Our legitimate interest in keeping a record"],
-  ["Region, level, timeline, goals and an optional name", "To choose lessons and missions", "Needed to provide the app"],
+  ["Region, level, timeline, goals, an optional name and an optional built-in avatar", "To choose lessons and missions, and to show your name and picture on your profile", "Needed to provide the app"],
   ["Mission results, words due for review, words you looked up, and mistakes with short quotes from tutor chats", "To plan practice and show progress", "Needed to provide the app"],
   ["Which lessons, stories and writing tasks you finished, your latest attempt time, number of tries and best score. We do not store the writing exercise text", "To choose your next lesson", "Needed to provide the app"],
   ["Short notes from tutor conversations", "So the tutor remembers your goals", "Our legitimate interest in useful lessons. You can turn this off in settings"],

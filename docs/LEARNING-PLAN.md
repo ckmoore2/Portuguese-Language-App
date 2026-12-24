@@ -8,7 +8,7 @@ Plan on **150 to 200 hours** of study. Portugal's state courses run up to 150 ho
 
 | Stage | Focus | Move on when |
 | --- | --- | --- |
-| 1. A1 units | Café, getting around, introductions, family, routine, shopping, clothes, pharmacy, free time | Each lesson and mission meets the standard once |
+| 1. A1 units | Sounds and word endings, café, getting around, introductions, family, routine, shopping, clothes, pharmacy, free time | Each lesson and mission meets the standard once |
 | 2. A2 units | Directions, home, work, health, paperwork | The same, and listening and reading hold 80% over 3 days |
 | 3. Holding a conversation | Tutor role-play, a weekly talk with a person | Speaking holds 80%, and 80% of words have stuck |
 | 4. A2 and beyond | A course or teacher, longer texts, writing | 70% or more on [CAPLE's model exam](https://caple.letras.ulisboa.pt/exame/2/ciple), to leave room above the 55% pass |
@@ -53,6 +53,7 @@ Nobody has found one ideal session length, so the minutes are our choice. What m
 
 | Mission | You practice | Then, for real |
 | --- | --- | --- |
+| Sound & Cognates | Words that look like English | Find three *-ção*, *-dade* or *-mente* words on a sign |
 | Cascading Café | Ordering breakfast | Order at a counter |
 | Next Stop | Tickets | Buy one from a person |
 | Finding Home | Apartment features | Read three listings |

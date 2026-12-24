@@ -10,7 +10,7 @@
 The translator has not been run with a real AI model, and login has not been run against a real Supabase project.
 
 ### Lessons from A1 to A2, also 22 December
-- **Lessons** (`/learn`): 14 units, each with lessons, a mission, a story and a writing task. 36 lessons, 14 stories, 14 writing tasks and 14 missions in all
+- **Lessons** (`/learn`): 15 units, each with lessons, a mission, a story and a writing task. 38 lessons, 15 stories, 15 writing tasks and 15 missions in all
 - **Listen, then repeat** plays a phrase, then opens the microphone. It covers every example line in a lesson and the "say the item" rounds in missions
 - Four lessons on word patterns (*-ção*, *-dade*, *-mente*), look-alikes and *num/pelo*, added 23 December. They are listed as `addedLater` in `curriculum.ts`, so they come up in the session without undoing a finished unit
 - **Say it three times** (`/learn/aloud/[unit]`): one message in 60, 45 and 30 seconds. Optional, not scored, recordings never leave the browser. Adapted from Paul Nation's 4/3/2 activity; our shorter version is untested
@@ -22,6 +22,11 @@ The translator has not been run with a real AI model, and login has not been run
 - People who already used the app keep mission results, but lessons start unmet because the old version didn't score them
 
 Topics and grammar points were compared with public outlines. No course text, audio or word list was copied. An AI wrote the Portuguese and a second AI pass corrected it; **no native speaker has read it**. Writing feedback has not been run with a real AI model. Results comparable to a taught course have not been tested.
+
+### Pictures, avatars and a pattern unit, 23 December
+- A new first unit, **Spot the patterns**, on sounds and word endings. A0 and A1 learners who already finished later units keep them, but are sent to this one next, because the path starts at the first unfinished unit
+- Drawings for the regions, six missions, eight café items and four badge stamps, in `public/images/`. Paths are in `src/lib/content/assets.ts`
+- Four built-in **avatars** on the profile page. Only the picture's name is stored, in `users.avatar`. Run `npm run db:migrate` on any hosted database (`drizzle/0006_user_avatar.sql`)
 
 ### Games and competing, also 22 December
 - **Compete** (optional): seven games. Sprint (60 seconds), trivia, a tram board game, pairs, a word puzzle, hangman, and a speaking trial with tongue twisters
@@ -54,7 +59,7 @@ Known gaps:
 ## Built
 - Onboarding: region, goals, level, timeline, learning style
 - Session rotation: typed recall, lesson, game, fact, **break**, then lesson or story, game or tutor, exit check, fact
-- Fourteen missions on one engine (`src/lib/content/missions.ts`)
+- Fifteen missions on one engine (`src/lib/content/missions.ts`)
 - Standards for missions, sessions, skills and words (`docs/STANDARDS.md`), and a study plan (`docs/LEARNING-PLAN.md`)
 - A Your progress page: skill levels, next steps, what Portugal asks for, the A2 exam beside the app, and free ways to learn elsewhere
 - All six activities from the brief, in every mission
@@ -62,9 +67,9 @@ Known gaps:
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-322 automated tests, typecheck, lint and production build pass.
+332 automated tests, typecheck, lint and production build pass.
 
-92 Playwright tests (46 at phone width, 46 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fourteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+96 Playwright tests (48 at phone width, 48 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fifteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 
