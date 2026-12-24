@@ -27,6 +27,7 @@ const STATUS: Record<UnitStatus, string> = {
   revisit: "Come back to this",
   ahead: "Not finished yet",
   assumed: "Below your level, open if you want it",
+  optional: "Optional, open if you want it",
 };
 const LEVELS = [
   { level: "A1", title: "A1: first steps", intro: "Everyday needs in short, set phrases." },
@@ -46,7 +47,7 @@ export default async function LearnPage() {
     <div className="space-y-14">
       <section className="space-y-4">
         <h1>Lessons</h1>
-        <p className="max-w-prose">Your daily session follows these units in order. You can also open anything here whenever you like. A unit is finished when each lesson and its mission reach {percent(STANDARD)}. Lessons marked extra come up in your session but don&apos;t hold a unit back. In Speaking you say one message three times against the clock. It isn&apos;t scored.</p>
+        <p className="max-w-prose">Your daily session follows these units in order. You can also open anything here whenever you like. A unit is finished when each lesson and its mission reach {percent(STANDARD)}. Lessons marked extra come up in your session but don&apos;t hold a unit back. A unit marked optional stays out of your session. In Speaking you say one message three times against the clock. It isn&apos;t scored.</p>
         <Link href="/session" className={buttonVariants({ size: "lg" })}>Start today&apos;s session</Link>
         <StartingPoint />
         <a className="block underline" href="#workshops">Explore B1–C2 workshops</a>

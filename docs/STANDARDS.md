@@ -9,7 +9,7 @@ Set 21 December 2026. The numbers live in `src/lib/standards.ts`; change them th
 | **Round** | First try = 1 point, second = ½, after that 0. Skipped, self-rated or words-shown rounds aren't scored. |
 | **Mission** | 80% in speaking, listening and reading/pictures, **each on its own**. Three rounds per skill, so one second try is fine and two aren't. |
 | **Lesson** | 80% on its four practice exercises: 1 point for a first try, ½ for a second, 0 after that. The best score counts. |
-| **Unit** | Every lesson in it, and its mission once. Lessons added after people had started are marked extra and don't hold a unit back. Speaking that couldn't be scored doesn't hold a unit back. After 3 tries the path moves on and marks the unit for another visit; nothing is locked. |
+| **Unit** | Every lesson in it, and its mission once. Lessons added after people had started are marked extra and don't hold a unit back. "Spot the patterns", a unit added after people had started, is optional for anyone through a later unit. Speaking that couldn't be scored doesn't hold a unit back. After 3 tries the path moves on and marks the unit for another visit; nothing is locked. |
 | **Session** | The mission bar across its games, plus 80% of words typed from memory: words due from earlier days (when any are due) and up to five from today. |
 | **Skill** | The average of the latest 24 graded rounds, once there are at least 12 on 3 different days. |
 | **Word** | "Stuck" once it has been said or typed correctly on three later days. In the database that is a review gap of 14 days or more. |

@@ -32,7 +32,9 @@ export type UnitStatus =
   | "revisit"
   | "ahead"
   /** Below the level the learner chose at setup. Open to them, but not checked. */
-  | "assumed";
+  | "assumed"
+  /** The learner is already through a later unit. Open to them, but kept out of the session. */
+  | "optional";
 
 export interface UnitProgress {
   unit: Unit;
@@ -71,6 +73,10 @@ export function buildPath({ cefr, study, plays, metMissions }: PathInput): Path 
       required.every((id) => lessonMet(id) || tries("lesson", id) >= MOVE_ON_AFTER) && (missionMet || missionPlays(unit.mission) >= MOVE_ON_AFTER);
     return { unit, lessonsMet, missionMet, status: (done ? "done" : tired ? "revisit" : index < start ? "assumed" : "ahead") as UnitStatus };
   });
+  const through = (entry: UnitProgress) => entry.status === "done" || entry.status === "revisit";
+  checked.forEach((entry, index) => {
+    if (entry.unit.optionalOncePast && entry.status === "ahead" && checked.slice(index + 1).some(through)) entry.status = "optional";
+  });
   const active = checked.find((entry) => entry.status === "ahead");
   if (active) active.status = "current";
   const current = (active ?? checked.find((entry) => entry.status === "revisit") ?? checked[checked.length - 1]).unit;
@@ -80,9 +86,9 @@ export function buildPath({ cefr, study, plays, metMissions }: PathInput): Path 
     [...ids].sort((a, b) => Number(lessonMet(a)) - Number(lessonMet(b)) || tries("lesson", a) - tries("lesson", b));
   const open = (id: string) => !lessonMet(id) && tries("lesson", id) < MOVE_ON_AFTER;
   const first = current.lessons.find(open) ?? neediestFirst(current.lessons)[0];
-  const catchUp = checked.filter((entry) => entry.status === "done" || entry.status === "revisit").flatMap((entry) => entry.unit.addedLater ?? []).filter((id) => id !== first);
+  const catchUp = checked.filter(through).flatMap((entry) => entry.unit.addedLater ?? []).filter((id) => id !== first);
   const later = UNITS.slice(UNITS.indexOf(current)).flatMap((unit) => unit.lessons).filter((id) => id !== first);
-  const second = catchUp.find(open) ?? later.find(open) ?? neediestFirst(checked.filter((entry) => entry.status !== "assumed").flatMap((entry) => entry.unit.lessons).filter((id) => id !== first))[0];
+  const second = catchUp.find(open) ?? later.find(open) ?? neediestFirst(checked.filter((entry) => entry.status !== "assumed" && entry.status !== "optional").flatMap((entry) => entry.unit.lessons).filter((id) => id !== first))[0];
 
   const writeNext = tries("writing", current.writing) < tries("story", current.story);
   return {
@@ -106,6 +112,6 @@ export function secondMission(path: Path, wanted: readonly MissionType[], plays:
   const others = (types: readonly MissionType[]) => types.filter((type) => type !== path.current.mission).sort((a, b) => played(a) - played(b));
   const revisit = others(path.revisit)[0];
   if (revisit && step % REVISIT_EVERY === 0) return revisit;
-  const sameLevel = UNITS.filter((unit) => unit.level === path.current.level).map((unit) => unit.mission);
+  const sameLevel = path.units.filter(({ unit, status }) => unit.level === path.current.level && status !== "optional").map(({ unit }) => unit.mission);
   return others([...new Set([...wanted, ...sameLevel])])[0];
 }
