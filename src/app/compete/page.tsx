@@ -25,6 +25,7 @@ export default async function CompetePage() {
     return (
       <section className="space-y-6">
         <h1>Compete</h1>
+        <Link href="/games" className="block underline">Practice on your own with card and tile games</Link>
         <p className="max-w-prose">Play quick games against other learners, climb a weekly league, or keep a streak going with friends. Joining is optional, and the rest of the app works without it.</p>
         <p className="max-w-prose">Other players see this name, your scores and nothing else. There&apos;s no chat, only a few ready-made phrases.</p>
         <JoinForm names={suggestNames(() => randomInt(1_000_000) / 1_000_000)} />
@@ -37,10 +38,11 @@ export default async function CompetePage() {
     <div className="space-y-14">
       <section className="space-y-4">
         <h1>Compete</h1>
+        <Link href="/games" className="block underline">Practice on your own with card and tile games</Link>
         <DailyVisit />
         <p>You&apos;re <strong lang="pt-PT">{player.name}</strong>. Rating {player.rating}, {TIERS[player.tier]} league.</p>
         <DailyMeter points={today.points} streak={today.streak} />
-        <details className="max-w-prose"><summary className="cursor-pointer underline">How points work</summary><p className="mt-2">Missions, word reviews, games and voice check-ins all earn points. About 5 minutes of speaking, 10 minutes of reading and listening, or 15 typed words come to roughly 60. Speaking counts when you rate yourself too, but not when you skip it. Lessons, stories and tutor chats don&apos;t earn points. One day tops out at 300.</p></details>
+        <details className="max-w-prose"><summary className="cursor-pointer underline">How points work</summary><p className="mt-2">Missions, word reviews, the games here and voice check-ins all earn points. About 5 minutes of speaking, 10 minutes of reading and listening, or 15 typed words come to roughly 60. Speaking counts when you rate yourself too, but not when you skip it. Lessons, stories, the solo card and tile games and tutor chats don&apos;t earn points. One day tops out at 300.</p></details>
       </section>
       <section className="space-y-5">
         <h2>Start a match</h2>

@@ -109,6 +109,8 @@ const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("answer"), value: z.string().max(200) }),
   z.object({ type: z.literal("step"), steps: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.object({ type: z.literal("flip"), card: z.number().int().min(0).max(40) }),
+  z.object({ type: z.literal("pair"), left: z.number().int().min(0).max(20), right: z.number().int().min(0).max(20) }),
+  z.object({ type: z.literal("place"), tile: z.number().int().min(0).max(20) }),
   z.object({ type: z.literal("guess"), word: z.string().max(20) }),
   z.object({ type: z.literal("letter"), letter: z.string().max(2) }),
 ]);

@@ -1,5 +1,5 @@
 /** Shared by the server and the browser. Nothing here holds an answer. */
-export const GAMES = ["sprint", "trivia", "board", "pairs", "word", "hangman", "shadow"] as const;
+export const GAMES = ["sprint", "trivia", "board", "pairs", "word_match", "dominoes", "word", "hangman", "shadow"] as const;
 export type GameId = (typeof GAMES)[number];
 export const DIFFICULTIES = ["starter", "steady", "sharp"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -18,6 +18,8 @@ export const GAME_INFO: Record<GameId, { title: string; type: string; how: strin
   trivia: { title: "Life in Portugal", type: "Trivia", how: "Ten questions about daily life, each from a source you can open.", directed: false },
   board: { title: "Tram Line", type: "Board", how: "Eight turns. Pick 1, 2 or 3 stops: longer rides have harder questions, and a miss keeps you where you are.", directed: false },
   pairs: { title: "Pairs", type: "Cards", how: "Turn over two cards at a time and match the Portuguese to the English in as few turns as you can.", directed: false },
+  word_match: { title: "Word Pairs", type: "Matching", how: "Connect eight Portuguese phrases to their English matches on one face-up board with as few misses as you can.", directed: false },
+  dominoes: { title: "Dominoes", type: "Tiles", how: "Chain six European Portuguese grammar tiles in order—contractions, pronouns, verbs and agreement.", directed: false },
   word: { title: "Five Letters or So", type: "Word", how: "Find the hidden Portuguese word in six guesses.", directed: false },
   hangman: { title: "Hangman", type: "Word", how: "Guess the Portuguese one letter at a time. Seven misses and it's over.", directed: false },
   shadow: { title: "Say It Clearly", type: "Speaking", how: "Listen, then read four lines aloud. You're ranked on accuracy first, then time.", directed: false },
@@ -45,6 +47,8 @@ export type Action =
   | { type: "answer"; value: string }
   | { type: "step"; steps: 1 | 2 | 3 }
   | { type: "flip"; card: number }
+  | { type: "pair"; left: number; right: number }
+  | { type: "place"; tile: number }
   | { type: "guess"; word: string }
   | { type: "letter"; letter: string }
   | { type: "tick" };
@@ -75,6 +79,18 @@ export interface PlayView {
   /** Text only on cards that are face up. */
   cards: { text: string | null; lang: "pt-PT" | "en"; matched: boolean }[] | null;
   missed: number[];
+  wordPairs: {
+    left: { text: string; matched: boolean }[];
+    right: { text: string; matched: boolean }[];
+    missed: [number, number] | null;
+  } | null;
+  dominoes: {
+    startPrompt: string;
+    chain: { left: string; right: string }[];
+    openPrompt: string | null;
+    hand: { left: string; right: string; placed: boolean }[];
+    missed: number | null;
+  } | null;
   word: { length: number; tries: number; clue: string; guesses: { letters: string; marks: Mark[] }[] } | null;
   hangman: { pattern: string; clue: string; used: string[]; missesLeft: number } | null;
   line: { text: string } | null;

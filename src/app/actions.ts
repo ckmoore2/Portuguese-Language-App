@@ -9,11 +9,12 @@ import { GOAL_IDS, GOALS } from "@/lib/content/goals";
 import { LOOM_CARDS } from "@/lib/content/loom";
 import { findLesson } from "@/lib/content/lessons";
 import { findItem, itemsForRegion, MISSIONS } from "@/lib/content/missions";
+import { findDominoSet } from "@/lib/content/tiles";
 import { findStory } from "@/lib/content/stories";
 import { findWriting } from "@/lib/content/writing";
 import { getDb } from "@/lib/db/client";
 import {
-  addEffort, addEvents, awardBadges, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, saveStudy, updatePedagogy, updateProfile, type NewEvent,
+  addEffort, addEvents, awardBadges, bringBack, deleteContext, deleteLearner, getLearner, gradeCards, saveMission, saveOnboarding, saveStudy, updatePedagogy, updateProfile, type NewEvent,
 } from "@/lib/db/repo";
 import { CEFR_LEVELS, missionTypeSchema, regionSchema, STYLES, TIMELINES } from "@/lib/domain";
 import { accuracy, isSpoken } from "@/lib/game/engine";
@@ -162,6 +163,27 @@ export async function completeStudy(input: z.input<typeof studySchema>): Promise
   const { kind, itemId, firstTry } = studySchema.parse(input);
   if (!(kind === "story" ? findStory(itemId) : findWriting(itemId))) throw new Error("Unknown study item");
   await saveStudy(await getDb(), userId, { kind, itemId, score: firstTry === null ? null : firstTry ? 1 : 0.5 });
+}
+
+const tileMissSchema = z.discriminatedUnion("game", [
+  z.object({ game: z.literal("pairs"), itemIds: z.array(z.string().max(80)).min(1).max(20) }),
+  z.object({ game: z.literal("dominoes"), setId: z.string().max(60) }),
+]);
+export type TileMiss = z.input<typeof tileMissSchema>;
+
+/**
+ * Card and tile games are for practice, so only repeated misses are kept: a word comes back for review,
+ * and a grammar pattern goes on the list of things to work on.
+ */
+export async function saveTileMiss(input: TileMiss): Promise<void> {
+  const userId = await requireUser();
+  const miss = tileMissSchema.parse(input);
+  const db = await getDb();
+  if (miss.game === "pairs") return bringBack(db, userId, miss.itemIds.filter((id) => findItem(id)));
+  const lesson = findLesson(findDominoSet(miss.setId)?.lesson ?? "");
+  if (!lesson) throw new Error("Unknown domino set");
+  await addEvents(db, userId, [{ eventType: "grammar_error", conceptTag: lesson.id, correctionOrNote: lesson.pattern }]);
+  await updatePedagogy(db, userId, {});
 }
 
 const lookupSchema = z.array(z.string().trim().min(1).max(60)).max(40);

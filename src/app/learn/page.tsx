@@ -50,6 +50,7 @@ export default async function LearnPage() {
         <p className="max-w-prose">Your daily session follows these units in order. You can also open anything here whenever you like. A unit is finished when each lesson and its mission reach {percent(STANDARD)}. Lessons marked extra come up in your session but don&apos;t hold a unit back. A unit marked optional stays out of your session. In Speaking you say one message three times against the clock. It isn&apos;t scored.</p>
         <Link href="/session" className={buttonVariants({ size: "lg" })}>Start today&apos;s session</Link>
         <StartingPoint />
+        <Link href="/games" className="block underline">Practice on your own with card and tile games</Link>
         <a className="block underline" href="#workshops">Explore B1–C2 workshops</a>
         {due.length > 0 && <section className="space-y-2">
           <h2>Ready for review</h2>

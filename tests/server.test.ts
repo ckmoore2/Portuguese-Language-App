@@ -6,7 +6,7 @@ import { NoSpeechError } from "@/lib/audio/types";
 import { encodeWav, isSupportedWav, MAX_WAV_BYTES } from "@/lib/audio/wav";
 import { connectLocal, type Db } from "@/lib/db/client";
 import {
-  addContext, addEvents, deleteContext, deleteLearner, dueCards, exportLearner, getLearner, gradeCards, listContext, keptItemIds, metMissions, missionStats, nearestContext,
+  addContext, addEvents, bringBack, deleteContext, deleteLearner, dueCards, exportLearner, getLearner, gradeCards, listContext, keptItemIds, metMissions, missionStats, nearestContext,
   recentFriction, recentPlays, saveMission, saveOnboarding, saveStudy, studyRecords, updatePedagogy, updateProfile,
 } from "@/lib/db/repo";
 import { EMBEDDING_DIMENSIONS } from "@/lib/db/schema";
@@ -34,6 +34,22 @@ describe("database (real Postgres with pgvector)", () => {
     const facts = (await listContext(db, ANA)).map((f) => f.factText);
     expect(facts).toEqual(expect.arrayContaining(["Wants to use trains.", "Likes Bonfim"]));
     expect(facts).not.toContain("Wants to rent an apartment.");
+  });
+
+  it("brings back a missed game word only when this learner already has it in review", async () => {
+    const DEE = "00000000-0000-4000-8000-00000000000d";
+    const later = new Date(Date.now() + 5 * 86_400_000);
+    const EVE = "00000000-0000-4000-8000-00000000000e";
+    for (const id of [DEE, EVE]) {
+      await saveOnboarding(db, id, { ...setup, goalFacts: [] });
+      await gradeCards(db, id, new Map<string, Recall>([["pt_known", true]]));
+    }
+    await bringBack(db, DEE, ["pt_known", "pt_never_seen"]);
+    await bringBack(db, DEE, []);
+    expect(await dueCards(db, DEE, 50, later)).toEqual(["pt_known"]);
+    const cards = (await exportLearner(db, DEE)).reviews;
+    const others = (await exportLearner(db, EVE)).reviews;
+    expect(cards.find((card) => card.itemId === "pt_known")!.ease).toBeLessThan(others.find((card) => card.itemId === "pt_known")!.ease);
   });
 
   it("keeps the learned help level and one copy of a note when the plan is saved again", async () => {

@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { speak, stopSpeaking, type SpeakOutcome } from "@/lib/audio/client/speaker";
 import type { MatchView } from "@/lib/compete/present";
 import { GAME_INFO, hasListening, PHRASES, type Action, type Feedback, type PlayView } from "@/lib/compete/types";
-import { BoardGame, HangmanGame, PairsGame, WordGame } from "./boards";
+import { BoardGame, DominoesGame, HangmanGame, PairsGame, WordGame, WordMatchGame } from "./boards";
 import { QuestionCard } from "./QuestionCard";
 import { useCanHear } from "./useCanHear";
 import { VoiceClip } from "./VoiceClip";
@@ -105,7 +105,7 @@ function Game({ canRead, turn, view, busy, matchId, send, onMatch }: GameProps) 
     <section className="space-y-5" aria-label={GAME_INFO[view.game].title}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         {/* Card and word games are only scored at the end, so a running 0 would mislead. */}
-        {!view.cards && !view.word && !view.hangman && <p className="font-board text-3xl">{view.game === "board" ? `Stop ${view.score} of ${view.board?.length}` : `${view.score} points`}</p>}
+        {!view.cards && !view.wordPairs && !view.dominoes && !view.word && !view.hangman && <p className="font-board text-3xl">{view.game === "board" ? `Stop ${view.score} of ${view.board?.length}` : `${view.score} points`}</p>}
         {view.progress && <p>{view.progress.at} of {view.progress.of}</p>}
         {view.msLeft !== null && <Clock key={turn} ms={view.msLeft} onEnd={() => void send({ type: "tick" })} />}
       </div>
@@ -114,6 +114,8 @@ function Game({ canRead, turn, view, busy, matchId, send, onMatch }: GameProps) 
       {view.question?.kind === "listen" && <AutoPlay key={`play-${turn}`} text={view.question.prompt} canRead={canRead} />}
       {view.question && <QuestionCard key={`ask-${turn}`} question={view.question} busy={busy} onAnswer={(value) => void send({ type: "answer", value })} />}
       {view.cards && <PairsGame cards={view.cards} missed={view.missed} onFlip={(card) => void send({ type: "flip", card })} />}
+      {view.wordPairs && <WordMatchGame wordPairs={view.wordPairs} busy={busy} onPair={(left, right) => void send({ type: "pair", left, right })} />}
+      {view.dominoes && <DominoesGame dominoes={view.dominoes} busy={busy} onPlace={(tile) => void send({ type: "place", tile })} />}
       {view.word && <WordGame key={`word-${turn}`} word={view.word} busy={busy} onGuess={(word) => void send({ type: "guess", word })} />}
       {view.hangman && <HangmanGame hangman={view.hangman} onLetter={(letter) => void send({ type: "letter", letter })} />}
       {view.line && (
@@ -165,11 +167,14 @@ function AutoPlay({ text, canRead }: { text: string; canRead: boolean }) {
 
 function FeedbackLine({ feedback }: { feedback: Feedback }) {
   return (
-    <p aria-live="polite" className={feedback.right ? "border-l-4 border-kiosk bg-card px-4 py-2" : "border-l-4 border-brick bg-card px-4 py-2"}>
-      <strong>{feedback.right ? "Right." : "Not this time."}</strong>{" "}
-      <span lang={feedback.en ? "pt-PT" : undefined}>{feedback.answer}</span>{feedback.en && <>: {feedback.en}</>}
-      {feedback.source && <> <a className="underline" href={feedback.source.url} target="_blank" rel="noreferrer">{feedback.source.label}</a></>}
-    </p>
+    <div aria-live="polite" className={feedback.right ? "flex flex-wrap items-center gap-3 border-l-4 border-kiosk bg-card px-4 py-2" : "border-l-4 border-brick bg-card px-4 py-2"}>
+      {feedback.right && feedback.en && <SpeakButton text={feedback.answer} />}
+      <span>
+        <strong>{feedback.right ? "Right." : "Not this time."}</strong>{" "}
+        <span lang={feedback.en ? "pt-PT" : undefined}>{feedback.answer}</span>{feedback.en && <>: {feedback.en}</>}
+        {feedback.source && <> <a className="underline" href={feedback.source.url} target="_blank" rel="noreferrer">{feedback.source.label}</a></>}
+      </span>
+    </div>
   );
 }
 

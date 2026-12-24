@@ -36,6 +36,8 @@ export interface FalseFriend {
   pt: string;
   means: string;
   trap: string;
+  /** The dictionary page that was read to confirm the meaning. */
+  checkedAt?: string;
 }
 
 export const SOUND_FILTER: readonly SoundRule[] = [
@@ -64,9 +66,9 @@ export const COGNATE_RULES: readonly CognateRule[] = [
 ];
 
 export const FALSE_FRIENDS: readonly FalseFriend[] = [
-  { pt: "puxar", means: "to pull", trap: "Not “push”." },
+  { pt: "puxar", means: "to pull", trap: "Not “push”.", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/puxar" },
   { pt: "pasta", means: "folder / briefcase (or paste)", trap: "For pasta food, say massa." },
-  { pt: "constipado", means: "having a cold", trap: "Not “constipated”." },
+  { pt: "constipado", means: "having a cold", trap: "Not “constipated”.", checkedAt: "https://www.infopedia.pt/dicionarios/portugues-ingles/constipado" },
 ];
 
 export const LOOM_CARDS: LoomCard[] = [
