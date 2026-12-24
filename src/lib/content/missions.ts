@@ -28,6 +28,31 @@ function objectives(identify: string, request: string): readonly Objective[] {
 const POLITE_REQUEST = { ptIntro: "Queria", ptClose: ", se faz favor.", enIntro: "I'd like", enClose: ", please." };
 
 export const MISSIONS: Record<MissionType, Mission> = {
+  sound_and_cognates: {
+    type: "sound_and_cognates",
+    title: "Sound & Cognates",
+    skill: "Decoding familiar patterns",
+    learningGoal: "Hear how European Portuguese reduces vowels and recognize everyday cognates and false friends.",
+    board: "Padrões",
+    realLife: {
+      inPortugal: "Look at a sign or notice and spot three -ção, -dade or -mente words, then say them aloud with soft unstressed vowels.",
+      anywhere: "Open a Portuguese news headline and read five familiar cognates aloud, listening for final sh and nasal -ção.",
+    },
+    objectives: objectives("Identify the pattern word", "Use it in a sentence"),
+    order: { ptIntro: "Na pasta, tenho", ptClose: ".", enIntro: "In the folder, I have", enClose: "." },
+    items: [
+      { id: "cog_informacao", label: "a informação", phrase: "a informação", en: "the information", icon: "form", headword: "informação", note: "-tion becomes -ção. Stress the final nasal syllable." },
+      { id: "cog_solucao", label: "a solução", phrase: "a solução", en: "the solution", icon: "handshake", headword: "solução", note: "-tion becomes -ção, and these nouns are feminine." },
+      { id: "cog_realidade", label: "a realidade", phrase: "a realidade", en: "the reality", icon: "city", headword: "realidade", note: "-ty becomes -dade. Final -de drops sharply in Portugal." },
+      { id: "cog_possibilidade", label: "a possibilidade", phrase: "a possibilidade", en: "the possibility", icon: "calendar", headword: "possibilidade", note: "-ty becomes -dade. Keep the unstressed vowels short." },
+      { id: "cog_sistema", label: "o sistema", phrase: "o sistema", en: "the system", icon: "stack", headword: "sistema", note: "Greek-origin words in -ma are usually masculine." },
+      { id: "cog_problema", label: "o problema", phrase: "o problema", en: "the problem", icon: "trafficLight", headword: "problema", note: "Ends in -a but takes o: o problema." },
+      { id: "cog_pasta", label: "a pasta", phrase: "a pasta", en: "the folder", icon: "briefcase", headword: "pasta", note: "False friend: pasta means folder or briefcase. The food is massa." },
+      { id: "cog_documento", label: "o documento", phrase: "o documento", en: "the document", icon: "receipt", headword: "documento", note: "Unstressed o sounds like oo in Portugal." },
+      { id: "cog_artista", label: "a artista", phrase: "a artista", en: "the artist", icon: "painting", headword: "artista", note: "-ist becomes -ista. The article marks gender: o artista or a artista." },
+      { id: "cog_mapa", label: "o mapa", phrase: "o mapa", en: "the map", icon: "map", headword: "mapa", note: "Ends in -a but takes o: o mapa." },
+    ],
+  },
   cascading_cafe: {
     type: "cascading_cafe",
     title: "Cascading Café",

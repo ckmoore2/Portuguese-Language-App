@@ -20,7 +20,7 @@ export const correctionSchema = z.object({
   changes: z.array(z.object({ change: z.string().describe("Old words, an arrow, new words"), why: z.string().describe("One short English reason") })).describe("At most 4, most useful first"),
 });
 
-export function writingPrompt(step: WritingStep, task: WritingTask, level: UnitLevel): string {
+export function writingPrompt(step: WritingStep, task: WritingTask, level: UnitLevel | NonNullable<WritingTask["level"]>): string {
   return `You help a learner of European Portuguese at level ${level} improve a short text they wrote.
 
 ${PT_PT_RULES}

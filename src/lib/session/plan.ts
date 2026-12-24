@@ -17,9 +17,9 @@ export interface SessionPlan {
   tutorAvailable: boolean;
 }
 
-async function pathWithPlays(db: Db, learner: Learner) {
+export async function pathWithPlays(db: Db, learner: Learner) {
   const [study, plays, met] = await Promise.all([studyRecords(db, learner.id), missionStats(db, learner.id), metMissions(db, learner.id)]);
-  return { plays, path: buildPath({ cefr: learner.cefrLevel, study, plays, metMissions: met }) };
+  return { study, plays, path: buildPath({ cefr: learner.cefrLevel, study, plays, metMissions: met }) };
 }
 
 export const loadPath = async (db: Db, learner: Learner): Promise<Path> => (await pathWithPlays(db, learner)).path;

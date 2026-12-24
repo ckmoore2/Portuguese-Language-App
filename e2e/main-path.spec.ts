@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ADVANCED } from "@/lib/content/advanced";
 import { UNITS } from "@/lib/content/curriculum";
 import { findLesson } from "@/lib/content/lessons";
 import { findStory } from "@/lib/content/stories";
@@ -153,4 +154,57 @@ test("a listening round says its prompt once", async ({ page }) => {
   await expect.poll(async () => (await spoken(page)).length).toBe(1);
   await page.waitForTimeout(500); // long enough for a duplicate to show up
   expect(await spoken(page)).toHaveLength(1);
+});
+
+test("starting point opens a workshop and saves its result", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/learn");
+  await page.getByText("Find a starting point", { exact: true }).click();
+  for (const choice of ["um", "fui", "I’m unsure"]) await button(page, choice).click();
+  await page.getByRole("link", { name: "B1 · Future plans" }).click();
+  const lesson = findLesson("future_when")!;
+  await answerPractice(page, lesson);
+  const card = page.locator("#future_when");
+  await expect(card).toContainText(lesson.title + ", met");
+  const { story, writing } = ADVANCED[0];
+  await card.getByRole("link", { name: story.titleEn }).click();
+  await button(page, story.question.options[story.question.answer]).click();
+  await button(page, "Continue").click();
+  await expect(card).toContainText("2 of 3 tracked goals");
+  await card.getByRole("link", { name: writing.title }).click();
+  await page.getByLabel("Your message in Portuguese").fill(writing.model[0].pt);
+  await button(page, "Check my message").click();
+  await button(page, "Continue").click();
+  await expect(card).toContainText("3 of 3 tracked goals");
+  await expectNoSidewaysScroll(page);
+});
+
+test("Loom audio, shadowing, three retellings and scored check", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/learn/lesson/loom");
+  await expect(page.getByText("na pasta", { exact: true })).not.toBeVisible();
+  await button(page, "Play listening card").click();
+  await expect.poll(() => spoken(page)).toContain("na pasta");
+  for (let i = 0; i < 7; i++) {
+    await button(page, "Reveal words").click();
+    await button(page, i ? "I remembered" : "Review tomorrow").click();
+  }
+  await button(page, "Save and listen").click();
+  await button(page, "Hear the full passage").click();
+  await expect.poll(async () => (await spoken(page)).at(-1)).toContain("fala comigo");
+  await button(page, "Make three sentences").click();
+  for (let i = 1; i <= 3; i++) await page.getByLabel(`Sentence ${i} ready`).check();
+  await page.clock.install();
+  await button(page, "Practice from memory").click();
+  for (const seconds of [60, 45, 30]) {
+    await expect(page.getByRole("timer")).toHaveText(`${seconds} s`);
+    await button(page, "Start timer").click();
+    await page.clock.fastForward(seconds * 1000 + 500);
+    await expect(page.getByRole("timer")).toHaveText("0 s");
+    if (seconds !== 30) await button(page, "Next round").click();
+  }
+  await button(page, "Start final check").click();
+  await answerPractice(page, findLesson("loom")!, { alreadyStarted: true });
+  await expect(page.locator("#loom")).toContainText("Best check");
+  await expectNoSidewaysScroll(page);
 });

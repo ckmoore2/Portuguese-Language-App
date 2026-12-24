@@ -31,3 +31,9 @@ Read `docs/COMPLIANCE.md` before opening sign-ups.
 `DATABASE_URL` bypasses row level security. Keep it on the server. The app and migrations always encrypt the connection and refuse a server that can't. To also check the server's identity, see `src/lib/db/url.ts`.
 
 See `docs/HANDOFF.md` for what has and hasn't been tested.
+
+## Local practice and release checks
+
+For a single learner, keep the database local and start with `npm run dev -- --hostname 127.0.0.1`. Open Lessons to find the starting-point quiz, due reviews and B1–C2 workshops. Spoken challenges work without an external scoring service.
+
+Run `npm run readiness` for the full hosted feature set. A nonzero result is expected in local mode. It checks the site origin, Supabase, operator contact, tutor, Azure pronunciation configuration and possible duplicate files without making provider requests. The CI workflow runs the desktop and phone browser suite with Chromium and a disposable database. See `docs/HANDOFF.md` for acceptance checks and the remaining human reviews.

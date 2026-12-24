@@ -7,12 +7,14 @@ import { isSpeechScored } from "@/lib/audio/stt";
 import { DAILY_GOAL, dayIn, weekOf } from "@/lib/compete/rules";
 import { promptFor } from "@/lib/compete/shadow";
 import { dailySummary, effortBoard, getPlayer, getPod, getStory, POD_LIMIT, STORY_LENGTH, STORY_LIVES } from "@/lib/db/repo";
+import { ownerDetails } from "@/lib/config";
 import { requireLearner } from "@/lib/learner";
 
 export const metadata: Metadata = { title: "Study pod" };
 
 export default async function PodPage() {
   const { db, learner } = await requireLearner();
+  const owner = ownerDetails();
   const intro = <p className="max-w-prose">A pod is a small private group, up to {POD_LIMIT} people. The shared streak grows on days when everyone earns {DAILY_GOAL} points. Four or more works best.</p>;
   if (!(await getPlayer(db, learner.id))) return <section className="space-y-4"><h1>Study pod</h1>{intro}<p><Link className="underline" href="/compete">Join the games first</Link>, so your friends have a name to see.</p></section>;
   const pod = await getPod(db, learner.id);
@@ -48,6 +50,17 @@ export default async function PodPage() {
         <p className="max-w-prose">Take turns adding one line. An AI checks each one. A mistake costs the pod one of its {STORY_LIVES} lives, and {STORY_LENGTH} good lines finish the story. Everyone in the pod can read it, so leave out private details.</p>
         <p><strong>{story.over ? (story.lives === 0 ? "Out of lives. A new story starts with the next line." : "Finished. A new story starts with the next line.") : `${story.lives} ${story.lives === 1 ? "life" : "lives"} left, line ${story.lines.length + 1} of ${STORY_LENGTH}`}</strong></p>
         {story.lines.length > 0 && <ol className="max-w-prose space-y-2 border-l-4 border-tile bg-card px-4 py-3">{story.lines.map((line) => <li key={line.id}><span lang="pt-PT">{line.text}</span> <span className="text-sm text-muted-foreground">{line.name}</span></li>)}</ol>}
+        {owner && story.lines.length > 0 && (
+          <details className="max-w-prose rounded-lg border p-3">
+            <summary className="cursor-pointer font-semibold">Report a story line</summary>
+            <p>Choose a line to open an email draft. Describe your concern without adding private details. Your email address will be visible to the support team if you send it.</p>
+            <ul className="space-y-2">
+              {story.lines.map((line, index) => (
+                <li key={line.id}><a className="underline" href={`mailto:${encodeURIComponent(owner.email).replace("%40", "@")}?subject=${encodeURIComponent("Story report " + line.id)}`}>Report line {index + 1} by {line.name}</a></li>
+              ))}
+            </ul>
+          </details>
+        )}
         {!isAiConfigured() ? <p>The relay needs an AI key to check lines, and none is set up yet.</p> : story.over || story.myTurn ? <StoryForm key={story.story} fresh={story.over} /> : <p>Someone else goes next.</p>}
       </section>
       <section className="space-y-4"><h2>This week in the pod</h2><Leaderboard rows={rows} unit="points" empty="No points yet this week." /></section>

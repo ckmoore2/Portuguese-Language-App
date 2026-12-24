@@ -21,6 +21,7 @@ export const REGION_PROFILES: Record<Region, RegionProfile> = {
       { pt: "uma imperial", en: "a small draft beer" },
     ],
     settings: {
+      sound_and_cognates: "A quiet study table at a library in Lisbon. Listen closely to unstressed vowels.",
       cascading_cafe: "A pastelaria in Campo de Ourique, just before lunch.",
       transit_ticket: "The ticket window at Cais do Sodré, where the Cascais line starts.",
       apartment_viewing: "A call with a landlord about a place in Lisbon.",
@@ -48,6 +49,7 @@ export const REGION_PROFILES: Record<Region, RegionProfile> = {
       { pt: "uma cruzeta", en: "a clothes hanger" },
     ],
     settings: {
+      sound_and_cognates: "A quiet study table at a library in Porto. Listen closely to unstressed vowels.",
       cascading_cafe: "A confeitaria in Bonfim, mid-morning.",
       transit_ticket: "The counter at Trindade station.",
       apartment_viewing: "A call with a landlord about a place in Porto.",
@@ -74,6 +76,7 @@ export const REGION_PROFILES: Record<Region, RegionProfile> = {
       { pt: "uma imperial", en: "a small draft beer" },
     ],
     settings: {
+      sound_and_cognates: "A quiet study table at a library in Setúbal. Listen closely to unstressed vowels.",
       cascading_cafe: "A café near the Mercado do Livramento.",
       transit_ticket: "The ticket window at Setúbal station.",
       apartment_viewing: "A call with a landlord about a place in Setúbal.",
@@ -97,6 +100,7 @@ export const REGION_PROFILES: Record<Region, RegionProfile> = {
     accent: "Often described as clear and easy to follow, which helps when you are starting out.",
     localWords: [{ pt: "um fino", en: "a small draft beer" }],
     settings: {
+      sound_and_cognates: "A quiet study table at a library in Coimbra. Listen closely to unstressed vowels.",
       cascading_cafe: "A café near Praça da República.",
       transit_ticket: "The ticket window at Coimbra-B station.",
       apartment_viewing: "A call with a landlord about a place in Coimbra.",
@@ -120,6 +124,7 @@ export const REGION_PROFILES: Record<Region, RegionProfile> = {
     accent: "Final vowels are often dropped, so words can sound clipped.",
     localWords: [{ pt: "uma imperial", en: "a small draft beer" }],
     settings: {
+      sound_and_cognates: "A quiet study table at a library in Faro. Listen closely to unstressed vowels.",
       cascading_cafe: "A pastelaria in the old center of Faro.",
       transit_ticket: "The ticket window at Faro station.",
       apartment_viewing: "A call with a landlord about a place near Faro.",

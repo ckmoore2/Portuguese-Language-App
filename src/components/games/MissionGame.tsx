@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { completeMission } from "@/app/actions";
 import { SkillScoreList, VerdictLine } from "@/components/SkillScores";
@@ -8,6 +9,7 @@ import { SpeakingPad, type SpeakingResult } from "@/components/audio/SpeakingPad
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { speak, stopSpeaking, type SpeakOutcome } from "@/lib/audio/client/speaker";
+import { MISSION_IMAGES } from "@/lib/content/assets";
 import { findItem, MISSIONS } from "@/lib/content/missions";
 import { REGION_PROFILES } from "@/lib/content/regions";
 import { dictionaryLinks } from "@/lib/content/sources";
@@ -67,10 +69,20 @@ export function MissionGame(props: MissionGameProps) {
   }
   const round = rounds[index];
   const objective = mission.objectives.find((o) => o.id === round.objectiveId);
+  const cover = MISSION_IMAGES[missionType];
 
   return (
     <section ref={top} tabIndex={-1} className="space-y-6 outline-none">
       <header className="space-y-3">
+        {index === 0 && cover && (
+          <Image
+            src={cover}
+            alt={`Illustration for ${mission.title}`}
+            width={576}
+            height={324}
+            className="aspect-video w-full max-w-xl rounded-md border object-cover"
+          />
+        )}
         <h2>{mission.title}</h2>
         <p className="max-w-prose">{index === 0 ? `${REGION_PROFILES[region].settings[missionType]} ${mission.learningGoal}` : REGION_PROFILES[region].settings[missionType]}</p>
         <div className="flex items-center gap-4">

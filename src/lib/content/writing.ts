@@ -1,3 +1,4 @@
+import { ADVANCED } from "@/lib/content/advanced";
 import type { Example } from "./lessons";
 
 /**
@@ -14,6 +15,7 @@ export interface WritingPoint {
 }
 
 export interface WritingTask {
+  level?: "B1" | "B2" | "C1" | "C2";
   id: string;
   title: string;
   situation: string;
@@ -37,6 +39,20 @@ const CLOSING = ["cumprimentos", "beijinhos", "abraço", "até logo", "até aman
 const POLITE = ["queria", "gostava", "gostaria", "podia", "podiam", "pode", "podem", "poderia", "poderiam", "posso", "é possível", "era possível", "seria possível", "será possível", "agradecia"];
 
 export const WRITING_TASKS: readonly WritingTask[] = [
+  {
+    id: "w_pattern_note",
+    title: "A quick status note",
+    situation: "Leave a short note for a colleague about a folder and a system issue. Use connecting words and familiar cognates.",
+    minWords: 12,
+    points: [
+      { ask: "Say where something is using na or no", hint: "Join em with o or a.", anyOf: ["na", "no", "num", "numa"] },
+      { ask: "Add a connector", hint: "Try mas, ainda não, se or porque.", anyOf: ["mas", "ainda não", "se", "porque"] },
+      { ask: "Use a cognate ending in -ção, -dade or -mente", hint: "Examples: informação, solução, realidade, normalmente.", anyOf: ["informação", "solução", "realidade", "possibilidade", "normalmente", "rapidamente", "apresentação", "marcação", "situação"] },
+    ],
+    model: [
+      { pt: "A informação está na pasta, mas o sistema ainda não está a funcionar normalmente. Se o problema continuar, fale comigo na segunda-feira.", en: "The information is in the folder, but the system still isn't working normally. If the problem continues, speak with me on Monday." },
+    ],
+  },
   {
     id: "w_cafe_order",
     title: "Order for a friend",
@@ -240,4 +256,4 @@ export const WRITING_TASKS: readonly WritingTask[] = [
   },
 ];
 
-export const findWriting = (id: string): WritingTask | undefined => WRITING_TASKS.find((task) => task.id === id);
+export const findWriting = (id: string): WritingTask | undefined => WRITING_TASKS.find((task) => task.id === id) ?? ADVANCED.find(unit => unit.writing.id === id)?.writing;

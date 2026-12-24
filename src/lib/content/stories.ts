@@ -1,3 +1,4 @@
+import { ADVANCED } from "@/lib/content/advanced";
 import type { Example } from "./lessons";
 
 /** Short graded input. Tap a glossed word for its meaning; each lookup feeds the learner's friction log. */
@@ -11,6 +12,21 @@ export interface Story {
 }
 
 export const STORIES: readonly Story[] = [
+  {
+    id: "nota_na_pasta",
+    title: "A nota na pasta",
+    titleEn: "The note in the folder",
+    lines: [
+      { pt: "A informação está na pasta.", en: "The information is in the folder." },
+      { pt: "O sistema ainda não está a funcionar normalmente.", en: "The system still isn't working normally." },
+      { pt: "Mas a solução é possível e o documento é simples.", en: "But the solution is possible and the document is simple." },
+      { pt: "A Ana fala comigo na segunda-feira, se o problema continuar.", en: "Ana will speak with me on Monday if the problem continues." },
+      { pt: "Também posso enviar o mapa por email.", en: "I can also send the map by email." },
+      { pt: "É a realidade de aprender entre línguas!", en: "That's the reality of learning across languages!" },
+    ],
+    glosses: { informação: "information", pasta: "folder (not food)", sistema: "system", ainda: "still, yet", funcionar: "to work, run", normalmente: "normally", solução: "solution", possível: "possible", documento: "document", comigo: "with me", continuar: "continues", realidade: "reality" },
+    question: { prompt: "Where is the information?", options: ["In the folder", "In the map", "In an email"], answer: 0 },
+  },
   {
     id: "cafe_da_esquina",
     title: "O café da esquina",
@@ -226,4 +242,4 @@ export const STORIES: readonly Story[] = [
   },
 ];
 
-export const findStory = (id: string): Story | undefined => STORIES.find((story) => story.id === id);
+export const findStory = (id: string): Story | undefined => STORIES.find((story) => story.id === id) ?? ADVANCED.find(unit => unit.story.id === id)?.story;

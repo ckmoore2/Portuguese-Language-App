@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { GeminiMark, MercuryMark } from "@/components/brand/marks";
+import { HERO_IMAGE } from "@/lib/content/assets";
 import { APP_NAME, COMPANY_NAME } from "@/lib/brand";
 
 const SCREEN_MS = 2600;
@@ -21,8 +23,18 @@ export function Welcome({ next }: { next: "/" | "/login" }) {
   }, [advance]);
 
   return (
-    <div className="fixed inset-0 z-10 flex flex-col items-center justify-center bg-kiosk px-6 text-center text-white" onClick={advance}>
-      <div key={screen} className="opening flex flex-col items-center gap-6">
+    <div className="fixed inset-0 z-10 flex flex-col items-center justify-center overflow-hidden bg-kiosk px-6 text-center text-white" onClick={advance}>
+      {screen === 1 && (
+        <Image
+          src={HERO_IMAGE}
+          alt=""
+          fill
+          priority
+          aria-hidden
+          className="pointer-events-none object-cover opacity-20 mix-blend-luminosity"
+        />
+      )}
+      <div key={screen} className="opening relative z-10 flex flex-col items-center gap-6">
         {screen === 1 ? (
           <>
             <MercuryMark className="size-40" />

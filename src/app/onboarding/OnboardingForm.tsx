@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { completeOnboarding, type OnboardingInput } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GOALS, type GoalId } from "@/lib/content/goals";
+import { REGION_IMAGES } from "@/lib/content/assets";
 import { REGION_PROFILES } from "@/lib/content/regions";
 import { REGIONS } from "@/lib/domain";
 import { cn } from "@/lib/utils";
@@ -79,10 +81,20 @@ export function OnboardingForm({ initial }: { initial: Omit<Draft, "region"> & {
         <legend className="mb-3 font-heading text-2xl font-semibold">Region</legend>
         <div className="divide-y divide-kiosk-line bg-kiosk text-white">
           {REGIONS.map((id) => (
-            <label key={id} className={cn("flex cursor-pointer flex-wrap items-baseline gap-x-5 px-5 py-3 has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-sun", region === id ? "bg-sun text-foreground" : "hover:bg-kiosk-deep")}>
+            <label key={id} className={cn("flex cursor-pointer items-center gap-4 px-4 py-3 has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-sun", region === id ? "bg-sun text-foreground" : "hover:bg-kiosk-deep")}>
               <input type="radio" name="region" className="sr-only" checked={region === id} onChange={() => update({ region: id })} />
-              <span className="font-board text-3xl font-semibold">{REGION_PROFILES[id].name}</span>
-              <span>{REGION_PROFILES[id].summary}</span>
+              <Image
+                src={REGION_IMAGES[id]}
+                alt=""
+                width={96}
+                height={72}
+                aria-hidden
+                className="h-18 w-24 shrink-0 rounded object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <span className="block font-board text-3xl leading-tight font-semibold">{REGION_PROFILES[id].name}</span>
+                <span className="block">{REGION_PROFILES[id].summary}</span>
+              </div>
             </label>
           ))}
         </div>

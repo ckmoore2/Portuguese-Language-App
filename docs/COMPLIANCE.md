@@ -11,7 +11,7 @@ Assumed: a free web app, no ads or analytics, run by a small company, used by ad
 | GDPR [Art. 13](https://gdpr-info.eu/art-13-gdpr/) | Say who you are, what you collect, why, who receives it, and people's rights | `/privacy` |
 | GDPR [Art. 17](https://gdpr-info.eu/art-17-gdpr/) | Erase data on request | Settings, notes page |
 | GDPR [Art. 20](https://gdpr-info.eu/art-20-gdpr/) | A copy in a machine-readable format | Settings, "Download my data" |
-| GDPR [Art. 5(1)(c)](https://gdpr-info.eu/art-5-gdpr/) | Keep only what's needed | `study_results` holds which lesson, story or writing task was done, tries and best score. Text from the writing tasks is never saved or logged. It reaches the AI company only when the learner asks for feedback, with a notice beside the button |
+| GDPR [Art. 5(1)(c)](https://gdpr-info.eu/art-5-gdpr/) | Keep only what's needed | `study_results` holds which lesson, story or writing task was done, tries and best score. Text from the writing tasks is never saved or logged. It reaches the AI company only when the learner asks for feedback, with a notice beside the button. `users.avatar` stores only a built-in illustration ID, never an uploaded photo |
 | GDPR Art. 21 | A way to object | Tutor notes switch |
 | AI Act [Art. 50(1)](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50), since 2 August 2026 | Tell people they're talking to an AI | Notice in the tutor and on translations |
 | Portugal's cookie rule, [Law 41/2004](https://diariodarepublica.pt/dr/detalhe/lei/41-2004-480710) Art. 5 | Consent, except for what's strictly necessary | Login cookies end with the session unless the person ticks "Keep me logged in". The [Commission's guide](https://commission.europa.eu/resources/europa-web-guide/design-content-and-development/privacy-security-and-legal-notices/cookies-and-similar-technologies_en) treats session login cookies as exempt |
@@ -51,6 +51,20 @@ Any change that gives coins a price, a prize or a way out reopens the gambling q
 5. **Portuguese versions** of the legal pages, if the app is offered to people in Portugal. Ask the lawyer. A native speaker must review them.
 6. **Trademark search** for "Mercury 3 Nine" and "Zodiac Gemini". Mercury and Gemini are both names of existing technology products, and Gemini is Google's AI, which this app can use.
 7. **Records and breaches.** Write down what data is processed, and who does what if it leaks.
-8. **Reporting and moderation.** Pods let people read each other's lines. There is no report button and no one assigned to handle complaints. Ask the lawyer which duties under the EU Digital Services Act apply. Not researched yet.
+8. **Reporting and moderation.** Pods let people read each other's lines. When owner details are configured, the pod page can open an email draft with a line ID. No one is assigned to handle complaints yet. Confirm the mailbox, retention rules and response process before inviting players. Ask the lawyer which duties under the EU Digital Services Act apply. Not researched yet.
 9. **Coin goals.** Have the lawyer confirm the reading above, for Portugal and the US states you serve.
 10. **If the app starts charging:** prices, refunds, the EU 14-day withdrawal right, Portugal's complaints book, and accessibility all need work first. Not researched yet.
+
+## Operating procedure for review before launch
+
+No operator, support mailbox or incident lead has been confirmed. Assign people and backups before the pilot. The following is a proposed workflow.
+
+| Area | What the assigned person does | Evidence to keep |
+| --- | --- | --- |
+| Service owner | Confirm the public name, address, mailbox, providers, regions and contract terms. Compare actual settings with the privacy notice. | Dated configuration checklist without secret values |
+| Support | Test the reporting mailbox using a fictitious pod. A report includes a line ID and the sender's address. Check the identified line, record the decision and notify the sender. If the line is gone, record that finding. | Case ID, dates, action and rationale. Avoid copying story content |
+| Incident lead | Document the time first noticed, affected features and data categories. Contain the issue, preserve relevant logs with restricted access and involve the service owner and counsel promptly. | Timeline, actions, impact assessment and decision on notifications |
+| Privacy contact | Track requests for access, correction, export and removal. Verify the requester through an approved process. Confirm what was removed from the account and what remains with providers. | Request status and date of response |
+| Release lead | Verify restoration in staging with synthetic data, review the cause of any incident and confirm corrective actions before resuming the affected feature. | Test results, sign-off and follow-up dates |
+
+Set retention and deletion schedules for support email, incident records, backups and provider logs. Add confirmed schedules and transfer arrangements to the notices before publication. The in-app report link opens the user's mail client. The app does not transmit a report automatically or maintain a moderation queue.

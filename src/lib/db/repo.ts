@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, max, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, notLike, lt, lte, max, or, sql } from "drizzle-orm";
 import { play as applyMove, playMs, SPRINT_MS, startPlay, type Move, type PlayState } from "@/lib/compete/engine";
 import {
   addDays, BADGE_COINS, DAILY_CAP, DAILY_GOAL, dayIn, leaguePoints, longestStreak, nextTier, placeOf, playPoints, podStreak,
@@ -201,9 +201,9 @@ export async function saveStudy(db: Db, userId: string, result: { kind: StudyKin
     });
 }
 
-export async function studyRecords(db: Db, userId: string): Promise<StudyRecord[]> {
+export async function studyRecords(db: Db, userId: string): Promise<(StudyRecord & { updatedAt: Date })[]> {
   return db
-    .select({ kind: studyResults.kind, itemId: studyResults.itemId, best: studyResults.best, tries: studyResults.tries })
+    .select({ kind: studyResults.kind, itemId: studyResults.itemId, best: studyResults.best, tries: studyResults.tries, updatedAt: studyResults.updatedAt })
     .from(studyResults)
     .where(eq(studyResults.userId, userId));
 }
@@ -223,7 +223,7 @@ export async function keptItemIds(db: Db, userId: string, days: number): Promise
   const rows = await db
     .select({ itemId: reviewCards.itemId })
     .from(reviewCards)
-    .where(and(eq(reviewCards.userId, userId), gte(reviewCards.intervalDays, days)));
+    .where(and(eq(reviewCards.userId, userId), notLike(reviewCards.itemId, "loom:%"), gte(reviewCards.intervalDays, days)));
   return rows.map((row) => row.itemId);
 }
 
@@ -249,17 +249,24 @@ export async function gradeCards(db: Conn, userId: string, outcomes: ReadonlyMap
     });
 }
 
+/** Listening cards share the scheduling algorithm but have a separate queue from mission items. */
+export async function loomReviews(db: Db, userId: string) {
+  return db.select({ itemId: reviewCards.itemId, dueAt: reviewCards.dueAt })
+    .from(reviewCards)
+    .where(and(eq(reviewCards.userId, userId), like(reviewCards.itemId, "loom:%")));
+}
+
 export async function dueCards(db: Db, userId: string, limit = 8, now = new Date()): Promise<string[]> {
   const rows = await db
     .select({ itemId: reviewCards.itemId })
     .from(reviewCards)
-    .where(and(eq(reviewCards.userId, userId), lte(reviewCards.dueAt, now)))
+    .where(and(eq(reviewCards.userId, userId), notLike(reviewCards.itemId, "loom:%"), lte(reviewCards.dueAt, now)))
     .orderBy(asc(reviewCards.dueAt))
     .limit(limit);
   return rows.map((row) => row.itemId);
 }
 
-export async function updateProfile(db: Db, userId: string, change: { displayName?: string | null; saveTutorNotes?: boolean }) {
+export async function updateProfile(db: Db, userId: string, change: { displayName?: string | null; avatar?: string | null; saveTutorNotes?: boolean }) {
   await db.update(users).set(change).where(eq(users.id, userId));
 }
 
