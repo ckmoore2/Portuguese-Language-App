@@ -162,6 +162,58 @@ describe("path through the units", () => {
     expect(caughtUp.lessons).not.toContain(added);
     for (const entry of UNITS) for (const id of entry.addedLater ?? []) expect(entry.lessons).toContain(id);
   });
+  describe("a unit added after people had started", () => {
+    const added = UNITS.find((unit) => unit.optionalOncePast)!;
+    const next = UNITS[UNITS.indexOf(added) + 1];
+    const after = UNITS[UNITS.indexOf(added) + 2];
+    const finish = (units: readonly (typeof UNITS)[number][]) => ({
+      study: units.flatMap((unit) => unit.lessons.map((id) => lesson(id, 1))),
+      metMissions: units.map((unit) => unit.mission),
+      plays: units.map((unit) => ({ missionType: unit.mission, plays: 1 })),
+    });
+    const statusOf = (path: ReturnType<typeof buildPath>) => path.units.find((entry) => entry.unit === added)!.status;
+
+    it("is optional once a later unit is finished, and stays out of the session", () => {
+      const change = finish([next]);
+      const path = buildPath(input(change));
+      expect(path).toMatchObject({ current: { id: after.id }, unitsDone: 1, revisit: [] });
+      expect(statusOf(path)).toBe("optional");
+      for (const id of path.lessons) expect(added.lessons).not.toContain(id);
+      for (let step = 0; step < 6; step++) expect(secondMission(path, [], change.plays, step)).not.toBe(added.mission);
+    });
+    it("is optional too when the later unit was tried enough to move on", () => {
+      const study = next.lessons.map((id) => lesson(id, 0.5, MOVE_ON_AFTER));
+      const path = buildPath(input({ study, plays: [{ missionType: next.mission, plays: MOVE_ON_AFTER }] }));
+      expect(statusOf(path)).toBe("optional");
+      expect(path.current.id).toBe(after.id);
+    });
+    it("still comes first for someone who hasn't finished a later unit", () => {
+      const [firstLesson] = next.lessons;
+      const path = buildPath(input({ study: [lesson(firstLesson, 1)], metMissions: [next.mission] }));
+      expect(path.current.id).toBe(added.id);
+      expect(statusOf(path)).toBe("current");
+    });
+    it("doesn't pull anyone back when they try part of it, and counts when they finish it", () => {
+      const { study, metMissions } = finish([next]);
+      const tried = buildPath(input({ study: [...study, lesson(added.lessons[0], 0.5)], metMissions }));
+      expect(statusOf(tried)).toBe("optional");
+      expect(tried.current.id).toBe(after.id);
+      const both = buildPath(input(finish([added, next])));
+      expect(statusOf(both)).toBe("done");
+      expect(both.unitsDone).toBe(2);
+    });
+    it("isn't brought in when every other unit is finished", () => {
+      const path = buildPath(input(finish(UNITS.filter((unit) => unit !== added))));
+      expect(statusOf(path)).toBe("optional");
+      expect(path.current).toBe(UNITS.at(-1));
+      expect(new Set(path.lessons).size).toBe(2);
+      for (const id of path.lessons) expect(added.lessons).not.toContain(id);
+    });
+    it("keeps the usual label for A2 learners, and other unfinished units still hold the path", () => {
+      expect(statusOf(buildPath(input({ cefr: "A2", ...finish([UNITS.at(-1)!]) })))).toBe("assumed");
+      expect(buildPath(input(finish([UNITS.at(-1)!]))).current.id).toBe(next.id);
+    });
+  });
   it("goes back to the lesson that failed, not the one that was met", () => {
     const [met, failed] = first.lessons;
     const study = UNITS.flatMap((unit) => unit.lessons.map((id) => (id === failed ? lesson(id, 0.5, MOVE_ON_AFTER) : lesson(id, 1))));

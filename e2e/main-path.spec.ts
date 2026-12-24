@@ -116,6 +116,28 @@ test("lessons lists every unit, and a lesson, story and message can be done from
   await expect(page.locator(`#${unit.id}`)).toContainText(`${task.title}, done`);
 });
 
+test("the pattern unit turns optional once the café unit is finished", async ({ page }) => {
+  const [patterns, cafe, next] = UNITS;
+  await setUp(page);
+  await page.goto("/learn");
+  await expect(page.locator(`#${patterns.id}`)).toContainText("You're here");
+  for (const id of cafe.lessons) {
+    const lesson = findLesson(id)!;
+    await page.getByRole("link", { name: lesson.title }).click();
+    await answerPractice(page, lesson);
+    await expect(page.locator(`#${cafe.id}`)).toContainText(`${lesson.title}, met`);
+  }
+  await page.goto(`/missions/${cafe.mission}`);
+  await playMission(page, MISSIONS[cafe.mission].title);
+  await page.goto("/learn");
+  await expect(page.locator(`#${patterns.id}`)).toContainText("Optional, open if you want it");
+  await expect(page.locator(`#${cafe.id}`)).toContainText("Meets the standard");
+  await expect(page.locator(`#${next.id}`)).toContainText("You're here");
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("link", { name: findLesson(patterns.lessons[0])!.title }).click();
+  await expect(button(page, "Practice this pattern")).toBeVisible();
+});
+
 for (const { title } of Object.values(MISSIONS)) {
   test(`${title} can be played from the Today page`, async ({ page }) => {
     await setUp(page, { region: "Setúbal and Costa Azul" });

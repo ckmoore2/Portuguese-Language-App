@@ -16,6 +16,8 @@ export interface Unit {
   lessons: readonly string[];
   /** Lessons from the list above that came after people had started. They never undo a finished unit. */
   addedLater?: readonly string[];
+  /** The whole unit came after people had started. It is optional for anyone who is through a later unit. */
+  optionalOncePast?: boolean;
   mission: MissionType;
   story: string;
   writing: string;
@@ -25,7 +27,7 @@ export const UNITS: readonly Unit[] = [
   {
     id: "patterns", level: "A1", title: "Spot the patterns",
     canDo: "Decode European Portuguese vowel reduction, core connecting words and familiar cognate endings.",
-    lessons: ["ep_sound_bridge", "cognate_patterns"], mission: "sound_and_cognates", story: "nota_na_pasta", writing: "w_pattern_note",
+    lessons: ["ep_sound_bridge", "cognate_patterns"], mission: "sound_and_cognates", story: "nota_na_pasta", writing: "w_pattern_note", optionalOncePast: true,
   },
   {
     id: "order_food", level: "A1", title: "Order in a café",
