@@ -28,6 +28,11 @@ Topics and grammar points were compared with public outlines. No course text, au
 - Drawings for the regions, six missions, eight café items and four badge stamps, in `public/images/`. Paths are in `src/lib/content/assets.ts`
 - Four built-in **avatars** on the profile page. Only the picture's name is stored, in `users.avatar`. Run `npm run db:migrate` on any hosted database (`drizzle/0006_user_avatar.sql`)
 
+### Desktop icon, 23 December
+- `npm run desktop-icon` makes a Mac app that starts the local server, opens the browser and stops the server when you quit it. The files are in `scripts/desktop-app/`
+- It runs `next dev`, because local mode is blocked in production builds. It leaves alone a server you started in a terminal, and it won't open the browser tests' learner
+- Its log is `.data/desktop/server.log`. The app isn't notarized by Apple, so make it on each Mac instead of sending it to someone
+
 ### Games and competing, also 22 December
 - **Compete** (optional): seven games. Sprint (60 seconds), trivia, a tram board game, pairs, a word puzzle, hangman, and a speaking trial with tongue twisters
 - On your own, 1 on 1, random groups of 4, 6 or 8, or friends with a code. Level and language direction for the sprint. Ranked sprints change an Elo rating and earn weekly league points (Bronze, Silver, Gold)

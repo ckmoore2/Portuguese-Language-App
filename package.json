@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "readiness": "node scripts/readiness.mjs",
+    "desktop-icon": "bash scripts/desktop-app/build.sh",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "next typegen && tsc --noEmit",
