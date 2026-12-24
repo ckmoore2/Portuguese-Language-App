@@ -32,6 +32,60 @@ const type = (en: string, pt: string, rule: string, accept: readonly string[] = 
 /** Beginner patterns (A1). */
 const FIRST_LESSONS: readonly Lesson[] = [
   {
+    id: "ep_sound_bridge",
+    title: "How European Portuguese sounds",
+    pattern: "o → [u], e → [ɨ], final s → [ʃ], -ção → [sɐ̃w̃]",
+    explanation:
+      "Written cognates look easy in Portuguese, but Portugal reduces unstressed vowels and turns final s into sh before a pause. Learn the sound filter first so spoken words match what you read.",
+    examples: [
+      { pt: "O momento é diferente.", en: "The moment is different." },
+      { pt: "Gosto das artes.", en: "I like the arts." },
+      { pt: "A informação está na pasta.", en: "The information is in the folder." },
+    ],
+    sound: {
+      title: "The Portugal sound filter",
+      tip: "Unstressed o sounds like “oo”, unstressed e nearly disappears, final s or z sounds like “sh” before a pause, and -ção ends nasally.",
+      words: [
+        { pt: "momento", en: "moment" },
+        { pt: "diferente", en: "different" },
+        { pt: "artes", en: "arts" },
+      ],
+    },
+    practice: [
+      choose("O ___ está na pasta.", "The document is in the folder.", "documento", ["momento", "sistema"], "Look for the word that looks like “document”."),
+      choose("A ___ está pronta.", "The information is ready.", "informação", ["informaçao", "informações"], "Está shows it's one thing, and the ending has a tilde: -ção."),
+      build("The problem is in the system.", "O problema está no sistema.", "Join em with the masculine article.", ["na"]),
+      type("It is different.", "É diferente.", "Use é for what something is like. In diferente, stress “ren”. The e after the f and the last e are barely spoken.", ["Isto é diferente.", "Isso é diferente.", "Ele é diferente.", "Ela é diferente."]),
+    ],
+  },
+  {
+    id: "cognate_patterns",
+    title: "Cognate endings and false friends",
+    pattern: "-ção, -dade, -mente, -vel, -oso, -ista, -ismo",
+    explanation:
+      "English and Portuguese share thousands of Latinate roots. Spot predictable suffix swaps like -tion → -ção, -ty → -dade and -ly → -mente, and watch out for false friends like pasta (folder), puxar (pull) and constipado (having a cold).",
+    examples: [
+      { pt: "A solução é simples e possível.", en: "The solution is simple and possible." },
+      { pt: "A realidade muda rapidamente.", en: "Reality changes quickly." },
+      { pt: "O sistema ainda não está a funcionar normalmente.", en: "The system still isn't working normally." },
+    ],
+    sound: {
+      title: "Stress on cognate endings",
+      tip: "Stress falls on the final syllable in -ção, before -dade's quiet final e, and on the accent in -vel.",
+      words: [
+        { pt: "solução", en: "solution" },
+        { pt: "realidade", en: "reality" },
+        { pt: "possível", en: "possible" },
+      ],
+    },
+    practice: [
+      choose("A ___ está na mesa.", "The solution is on the table.", "solução", ["soluçã", "soluções"], "English nouns in -tion usually take -ção."),
+      choose("Esta é a ___ em Portugal.", "This is the reality in Portugal.", "realidade", ["realmente", "realista"], "English nouns in -ty usually end in -dade."),
+      build("The system is working normally.", "O sistema está a funcionar normalmente.", "Use estar a with the plain verb and end the adverb in -mente.", ["de"]),
+      type("The information is in the folder.", "A informação está na pasta.", "Remember the false friend for folder and the contraction for in the.", ["A informação encontra-se na pasta.", "As informações estão na pasta."]),
+    ],
+  },
+  {
     id: "polite_request",
     title: "Asking for something politely",
     pattern: "Queria …, se faz favor.",

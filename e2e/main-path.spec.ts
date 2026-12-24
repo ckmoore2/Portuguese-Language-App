@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => expect(crashes).toEqual([]));
 
 for (const { level, opener, unit, games } of [
-  { level: "I'm brand new", opener: "lesson", unit: UNITS[0], games: ["Cascading Café", "Next Stop"] },
+  { level: "I'm brand new", opener: "lesson", unit: UNITS[0], games: ["Sound & Cognates", "Cascading Café"] },
   { level: "I can handle simple errands", opener: "story", unit: UNITS.find((unit) => unit.level === "A2")!, games: ["Finding Your Way", "Cascading Café"] },
 ] as const) {
   test(`a full session with a break, second half opening with a ${opener}`, async ({ page }) => {

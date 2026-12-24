@@ -78,4 +78,4 @@ Three details that are easy to get wrong:
 | Listening | 30% | Listening rounds | Longer recordings, several speakers |
 | Speaking | 25% | Speaking rounds, lessons, tutor role-play | A live examiner and a second candidate |
 
-**Meeting every app standard does not mean A2.** The app teaches about 150 words and phrases in its missions, and 36 sentence and word patterns. Learners of English at A2 usually recognize 1,500 to 2,500 words, and learners of French about 1,650 ([Milton and Alexiou](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf)); we found no figures for Portuguese. The progress page says this to learners.
+**Meeting every app standard does not mean A2.** The app teaches about 160 words and phrases in its missions, and 38 sentence and word patterns. Learners of English at A2 usually recognize 1,500 to 2,500 words, and learners of French about 1,650 ([Milton and Alexiou](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf)); we found no figures for Portuguese. The progress page says this to learners.

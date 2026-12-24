@@ -189,3 +189,25 @@ for (const id of ["words_tion", "false_friends", "through_in_a", "words_ty_ly"])
     await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
   });
 }
+
+test("keeps the chosen avatar, works from the keyboard and loads the pictures", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/profile");
+  await page.getByRole("radio", { name: "Woman in yellow headwrap" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Avatar saved.")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  const second = page.getByRole("radio", { name: "Man with glasses and terracotta overshirt" });
+  await expect(second).toBeChecked();
+  await expect(second).toBeFocused();
+  await expect(page.getByText("Avatar saved.")).toBeVisible();
+  await page.reload();
+  await expect(second).toBeChecked();
+  for (const path of ["/", "/profile", "/compete/badges"]) {
+    await page.goto(path);
+    const first = page.locator("main img").first();
+    await first.scrollIntoViewIfNeeded();
+    await expect.poll(() => first.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expectNoSidewaysScroll(page);
+  }
+});

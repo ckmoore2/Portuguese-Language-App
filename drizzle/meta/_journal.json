@@ -43,6 +43,13 @@
       "when": 1798003119119,
       "tag": "0005_study_results",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798012241787,
+      "tag": "0006_user_avatar",
+      "breakpoints": true
     }
   ]
 }

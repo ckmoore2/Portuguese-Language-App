@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { DailyVisit } from "@/components/compete/DailyVisit";
 import { DailyMeter } from "@/components/compete/parts";
 import { Board } from "@/components/session/Board";
 import { buttonVariants } from "@/components/ui/button";
+import { MISSION_IMAGES, REGION_IMAGES } from "@/lib/content/assets";
 import { MISSIONS } from "@/lib/content/missions";
 import { REGION_PROFILES } from "@/lib/content/regions";
 import { dailySummary, missionStats } from "@/lib/db/repo";
@@ -19,6 +21,13 @@ export default async function TodayPage() {
     <div className="space-y-14">
       <section className="grid items-start gap-8 md:grid-cols-2">
         <div className="space-y-5">
+          <Image
+            src={REGION_IMAGES[learner.selectedRegion]}
+            alt={`Illustrated view of ${region.name}`}
+            width={448}
+            height={336}
+            className="aspect-[4/3] w-full max-w-md rounded-md border object-cover"
+          />
           <h1>Rumo a {region.name.split(" ")[0]}</h1>
           <p className="max-w-prose">Bound for {region.name}. {region.summary} {region.accent}</p>
           <p className="max-w-prose">Now: <Link href={`/learn#${plan.path.current.id}`} className="font-semibold underline">{plan.path.current.title}</Link>, level {plan.path.current.level}. {plan.path.current.canDo}</p>
@@ -41,11 +50,24 @@ export default async function TodayPage() {
         <ul className="divide-y border-y">
           {MISSION_TYPES.map((type) => {
             const played = stats.find((row) => row.missionType === type);
+            const cover = MISSION_IMAGES[type];
             return (
               <li key={type} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
-                <div>
-                  <h3><Link href={`/missions/${type}`} className="underline-offset-4 hover:underline">{MISSIONS[type].title}</Link></h3>
-                  <p>{MISSIONS[type].learningGoal}</p>
+                <div className="flex items-center gap-4">
+                  {cover && (
+                    <Image
+                      src={cover}
+                      alt=""
+                      width={96}
+                      height={54}
+                      aria-hidden
+                      className="hidden h-14 w-24 shrink-0 rounded border object-cover sm:block"
+                    />
+                  )}
+                  <div>
+                    <h3><Link href={`/missions/${type}`} className="underline-offset-4 hover:underline">{MISSIONS[type].title}</Link></h3>
+                    <p>{MISSIONS[type].learningGoal}</p>
+                  </div>
                 </div>
                 <p className="text-muted-foreground">
                   {!played ? "Not played yet" : `Played ${played.plays === 1 ? "once" : `${played.plays} times`}${played.best === null ? "" : `, best ${Math.round(played.best * 100)}%`}`}

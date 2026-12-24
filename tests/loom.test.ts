@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { LOOM, LOOM_CARDS, loomDeck, PASSAGE } from "@/lib/content/loom";
+import { COGNATE_RULES, CONTRACTIONS, FALSE_FRIENDS, LOOM, LOOM_CARDS, loomDeck, PASSAGE, SOUND_FILTER } from "@/lib/content/loom";
 import { findLesson } from "@/lib/content/lessons";
 import { connectLocal } from "@/lib/db/client";
 import { dueCards, gradeCards, keptItemIds, loomReviews, saveOnboarding } from "@/lib/db/repo";
@@ -28,9 +28,19 @@ it("puts overdue recall before new words and upcoming reviews last", () => {
 it("uses the standard lesson result and fits the audio service", () => {
   expect(findLesson("loom")).toBe(LOOM);
   expect(LOOM.practice).toHaveLength(4);
-  for (const text of [...LOOM_CARDS.map(c => c.pt), PASSAGE.map(l => l.pt).join(" ")]) {
+  const referenceAudio = [
+    ...SOUND_FILTER.map(row => row.example),
+    ...CONTRACTIONS.map(row => row.speak),
+    ...COGNATE_RULES.map(rule => rule.ptExample),
+    ...FALSE_FRIENDS.map(item => item.pt),
+  ];
+  expect(SOUND_FILTER).toHaveLength(4);
+  expect(CONTRACTIONS).toHaveLength(5);
+  expect(COGNATE_RULES).toHaveLength(7);
+  expect(FALSE_FRIENDS).toHaveLength(3);
+  for (const text of [...LOOM_CARDS.map(c => c.pt), PASSAGE.map(l => l.pt).join(" "), ...referenceAudio]) {
     expect(text.length).toBeLessThanOrEqual(400);
-    expect(findBrazilianForms(text)).toEqual([]);
+    expect(findBrazilianForms(text), text).toEqual([]);
   }
 });
 
