@@ -28,9 +28,11 @@ Topics and grammar points were compared with public outlines. No course text, au
 - Drawings for the regions, six missions, eight café items and four badge stamps, in `public/images/`. Paths are in `src/lib/content/assets.ts`
 - Four built-in **avatars** on the profile page. Only the picture's name is stored, in `users.avatar`. Run `npm run db:migrate` on any hosted database (`drizzle/0006_user_avatar.sql`)
 
-### Desktop icon, 23 December
-- `npm run desktop-icon` makes a Mac app that starts the local server, opens the browser and stops the server when you quit it. The files are in `scripts/desktop-app/`
-- It runs `next dev`, because local mode is blocked in production builds. It leaves alone a server you started in a terminal, and it won't open the browser tests' learner
+### Desktop app, 23 December
+- `npm run desktop-icon` builds a Mac app (`scripts/desktop-app/main.swift`) that starts the local server, shows it in its own window and stops it when the window closes
+- It runs `next dev`, because local mode is blocked in production builds. It leaves alone a server you started in a terminal, and it won't show the browser tests' learner
+- The window uses Apple's WebKit, the engine in Safari. Learning progress is the same as in a browser; text size and animation settings are kept separately
+- WebKit can lose the first 0.8 seconds of a session's first recording, so `openMicrophone` waits for sound before the screen says it's recording
 - Its log is `.data/desktop/server.log`. The app isn't notarized by Apple, so make it on each Mac instead of sending it to someone
 
 ### Games and competing, also 22 December

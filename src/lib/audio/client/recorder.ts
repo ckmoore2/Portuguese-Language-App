@@ -5,13 +5,21 @@ export interface Recording {
   playbackUrl: string;
 }
 
+/** Safari and the Mac app can take most of a second to deliver the first sound. Don't wait longer than this. */
+const MAX_WARM_UP_MS = 2000;
+
 /** Opens the microphone and records with whatever codec the browser has. Nothing leaves the device. */
 export async function openMicrophone(): Promise<{ stop: () => Promise<Blob>; cancel: () => void }> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true } });
   const recorder = new MediaRecorder(stream);
   const chunks: Blob[] = [];
-  recorder.ondataavailable = (event) => chunks.push(event.data);
+  let heard: () => void = () => undefined;
+  const soundArrived = new Promise<void>((resolve) => { heard = resolve; });
+  recorder.ondataavailable = (event) => {
+    chunks.push(event.data);
+    if (event.data.size) heard();
+  };
   const finished = new Promise<void>((resolve) => {
     recorder.onstop = () => resolve();
   });
@@ -19,7 +27,9 @@ export async function openMicrophone(): Promise<{ stop: () => Promise<Blob>; can
     if (recorder.state !== "inactive") recorder.stop();
     stream.getTracks().forEach((track) => track.stop());
   };
-  recorder.start();
+  recorder.start(100);
+  // Learners start talking when the screen says it's recording, so that has to be true by then.
+  await Promise.race([soundArrived, new Promise((resolve) => setTimeout(resolve, MAX_WARM_UP_MS))]);
   return {
     cancel,
     async stop() {
@@ -33,7 +43,7 @@ export async function openMicrophone(): Promise<{ stop: () => Promise<Blob>; can
 /** What to tell the learner when the microphone won't open. */
 export const microphoneProblem = (error: unknown, instead = "skip speaking for now"): string =>
   error instanceof DOMException && error.name === "NotAllowedError"
-    ? `The microphone is blocked. Allow it in your browser's site settings, or ${instead}.`
+    ? `The microphone is blocked. Allow it in your browser's site settings, or in System Settings if you use the Mac app. You can also ${instead}.`
     : `No microphone was found. Connect one, or ${instead}.`;
 
 /** Records a short answer, then converts it to the WAV the server needs. */

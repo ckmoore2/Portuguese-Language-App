@@ -11,11 +11,16 @@ npm run dev
 ```
 Open http://localhost:3000. With no keys you get a built-in learner, a local database in `.data/`, and your device's voice. On a Mac, add a Portuguese (Portugal) voice in the system voice settings for audio. The tutor and speech scoring need keys.
 
-### Start it from a desktop icon (Mac)
+### Use it as a Mac app
 ```bash
 npm run desktop-icon
 ```
-This puts **Mercury 3 Nine** on your desktop. Click it to start the app and open it in your browser. Quit it from the Dock to stop the app. The first time, macOS asks to let it use your Desktop folder if the project is there. Run the command again if you move the project folder. The app only answers on your own computer, not on your network.
+This puts **Mercury 3 Nine** on your desktop. Open it and the app starts in its own window. Close the window to stop it. Links to dictionaries and sources open in your normal browser.
+
+- macOS asks to let it use your Desktop folder if the project is there, and asks for the microphone the first time you record.
+- Run the command again if you move the project folder or change the files in `scripts/desktop-app/`. macOS may then ask for both permissions again.
+- It needs Apple's command line tools: `xcode-select --install`.
+- The app only answers on your own computer, not on your network.
 
 ## Add services
 | To turn on | Set in `.env.local` |
