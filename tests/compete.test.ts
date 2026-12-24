@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BOARD_TURNS, HANGMAN_MISSES, markGuess, MAX_PAUSE_MS, PAIRS, play, playMs, SPRINT_MS, startPlay, TRIVIA_MS, TRIVIA_TURNS, viewOf, type PlayState } from "@/lib/compete/engine";
+import { DOMINO_HAND, DOMINO_LINKS, dominoRound } from "@/lib/compete/dominoes";
+import { BOARD_TURNS, HANGMAN_MISSES, markGuess, MAX_PAUSE_MS, PAIRS, play, playMs, SPRINT_MS, startPlay, TRIVIA_MS, TRIVIA_TURNS, viewOf, WORD_PAIRS, type PlayState } from "@/lib/compete/engine";
 import { isPublicName, suggestNames } from "@/lib/compete/names";
 import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, questionsWord, triviaQuestion, wordQuestion } from "@/lib/compete/questions";
 import {
@@ -111,8 +112,19 @@ describe("questions", () => {
     expect(isRight(triviaQuestion(3, 2), triviaQuestion(3, 2).answer)).toBe(true);
   });
   it("uses European Portuguese everywhere", () => {
-    const text = [...TWISTERS.map((line) => line.text), ...PROMPTS.map((prompt) => prompt.pt), ...PHRASES.map((phrase) => phrase.pt), ...TRIVIA.flatMap((entry) => [entry.answer, ...entry.wrong])];
+    const text = [
+      ...TWISTERS.map((line) => line.text),
+      ...PROMPTS.map((prompt) => prompt.pt),
+      ...PHRASES.map((phrase) => phrase.pt),
+      ...TRIVIA.flatMap((entry) => [entry.answer, ...entry.wrong]),
+      ...DOMINO_LINKS.flatMap((link) => [link.form, link.speak]),
+    ];
     expect(text.flatMap(findBrazilianForms)).toEqual([]);
+  });
+  it("gives every domino link a unique trigger and form", () => {
+    expect(new Set(DOMINO_LINKS.map((link) => link.trigger)).size).toBe(DOMINO_LINKS.length);
+    expect(new Set(DOMINO_LINKS.map((link) => link.form)).size).toBe(DOMINO_LINKS.length);
+    expect(DOMINO_LINKS.length).toBeGreaterThanOrEqual(DOMINO_HAND * 3);
   });
   it("only accepts names from its own list", () => {
     const names = suggestNames(seededRandom(1));
@@ -190,6 +202,50 @@ describe("games", () => {
     missed = play(missed, { type: "flip", card: faces.indexOf(text[1].en) }, T0);
     expect(missed.missed).toHaveLength(2);
     expect(solve(missed).score).toBe(96);
+  });
+  it("word_match: matches pairs cleanly, flags misses, and never leaks the mapping", () => {
+    const startState = start("word_match");
+    const view = viewOf(startState, T0);
+    expect(view.wordPairs?.left).toHaveLength(WORD_PAIRS);
+    expect(view.wordPairs?.right).toHaveLength(WORD_PAIRS);
+    expect(view.wordPairs?.left.every((item) => !item.matched)).toBe(true);
+    const items = pickPairs(7, WORD_PAIRS);
+    const rightIndexFor = (leftIdx: number) => view.wordPairs!.right.findIndex((entry) => entry.text === items[leftIdx].en);
+    // Miss first
+    const wrongRight = (rightIndexFor(0) + 1) % WORD_PAIRS;
+    const missed = play(startState, { type: "pair", left: 0, right: wrongRight }, T0 + 500);
+    expect(missed.missed).toEqual([0, wrongRight]);
+    expect(missed.feedback?.right).toBe(false);
+    // Solve all pairs
+    let state = missed;
+    for (let left = 0; left < WORD_PAIRS; left++) {
+      state = play(state, { type: "pair", left, right: rightIndexFor(left) }, T0 + 1000 + left * 500);
+    }
+    expect(state.finishedAt).not.toBeNull();
+    expect(state.score).toBe(92);
+    expect(play(state, { type: "pair", left: 0, right: rightIndexFor(0) }, T0 + 9000)).toBe(state);
+  });
+  it("dominoes: enforces grammar order, hides step ids, and scores misses", () => {
+    const startState = start("dominoes");
+    const view = viewOf(startState, T0);
+    expect(view.dominoes?.hand).toHaveLength(DOMINO_HAND);
+    expect(view.dominoes?.chain).toEqual([]);
+    expect(JSON.stringify(view.dominoes)).not.toContain("\"step\"");
+    const round = dominoRound(7, DOMINO_HAND);
+    const tileForStep = (step: number) => round.hand.findIndex((tile) => tile.step === step);
+    // Wrong tile first
+    const wrongTile = tileForStep(1);
+    const missed = play(startState, { type: "place", tile: wrongTile }, T0 + 500);
+    expect(missed.missed).toEqual([wrongTile]);
+    expect(missed.feedback?.right).toBe(false);
+    // Place all tiles in order
+    let state = missed;
+    for (let step = 0; step < DOMINO_HAND; step++) {
+      state = play(state, { type: "place", tile: tileForStep(step) }, T0 + 1000 + step * 500);
+    }
+    expect(state.finishedAt).not.toBeNull();
+    expect(state.score).toBe(88);
+    expect(viewOf(state, T0 + 5000).dominoes?.openPrompt).toBeNull();
   });
   it("word: marks repeated letters once, ignores accents and repeats", () => {
     expect(markGuess("aabc", "abca")).toEqual(["hit", "near", "near", "near"]);

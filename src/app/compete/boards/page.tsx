@@ -17,7 +17,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/compete/b
   const tab = TABS.find((entry) => entry.id === query.board)?.id ?? "effort";
   const level = DIFFICULTIES.find((entry) => entry === query.level) ?? "starter";
   if (!(await getPlayer(db, learner.id))) {
-    return <section className="space-y-4"><h1>Leaderboards</h1><p>Leaderboards are for people who&apos;ve joined the games. <Link className="underline" href="/compete">Join first</Link>.</p></section>;
+    return <section className="space-y-4"><h1>Leaderboards</h1><p>Leaderboards are for people who&apos;ve joined Compete. <Link className="underline" href="/compete">Join first</Link>.</p></section>;
   }
   await settleMatches(db);
   const week = weekOf(dayIn("UTC", new Date()));
@@ -25,7 +25,7 @@ export default async function BoardsPage({ searchParams }: PageProps<"/compete/b
 
   async function board() {
     const me = learner.id;
-    if (tab === "effort") return <><p className="max-w-prose">Points from missions, reviews, games and check-ins since Monday. Practice at home is reported by each person&apos;s browser, so treat this one as friendly.</p><Leaderboard rows={await effortBoard(db, me, week)} unit="points" empty="Nobody has points yet this week. A mission or a game gets you on the board." /></>;
+    if (tab === "effort") return <><p className="max-w-prose">Points from missions, reviews, Compete games and check-ins since Monday. Practice at home is reported by each person&apos;s browser, so treat this one as friendly.</p><Leaderboard rows={await effortBoard(db, me, week)} unit="points" empty="Nobody has points yet this week. A mission or a Compete game gets you on the board." /></>;
     if (tab === "rating") return <><p className="max-w-prose">Everyone starts at 1000. Beating someone rated above you moves it more.</p><Leaderboard rows={await ratingBoard(db, me)} unit="" empty="No ranked matches have finished yet." /></>;
     if (tab === "league") {
       const tier = await rollTier(db, me, week);

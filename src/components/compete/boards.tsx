@@ -53,6 +53,155 @@ export function PairsGame({ cards, missed, onFlip }: { cards: NonNullable<PlayVi
   );
 }
 
+export function WordMatchGame({ wordPairs, busy, onPair }: { wordPairs: NonNullable<PlayView["wordPairs"]>; busy: boolean; onPair: (left: number, right: number) => void }) {
+  const [leftPick, setSelectedLeft] = useState<number | null>(null);
+  const [rightPick, setSelectedRight] = useState<number | null>(null);
+  // A tile can be picked while the last pair is being checked, so it may turn out to be matched
+  const selectedLeft = leftPick !== null && !wordPairs.left[leftPick].matched ? leftPick : null;
+  const selectedRight = rightPick !== null && !wordPairs.right[rightPick].matched ? rightPick : null;
+
+  function pickLeft(index: number) {
+    if (wordPairs.left[index].matched) return;
+    if (selectedRight !== null) {
+      if (busy) return;
+      const right = selectedRight;
+      setSelectedLeft(null);
+      setSelectedRight(null);
+      onPair(index, right);
+      return;
+    }
+    setSelectedLeft(selectedLeft === index ? null : index);
+  }
+
+  function pickRight(index: number) {
+    if (wordPairs.right[index].matched) return;
+    if (selectedLeft !== null) {
+      if (busy) return;
+      const left = selectedLeft;
+      setSelectedLeft(null);
+      setSelectedRight(null);
+      onPair(left, index);
+      return;
+    }
+    setSelectedRight(selectedRight === index ? null : index);
+  }
+
+  const tileStyle = (matched: boolean, selected: boolean, missed: boolean) =>
+    cn(
+      "min-h-14 w-full border-2 px-3 py-2 text-left text-sm leading-tight break-words sm:text-base",
+      matched ? "border-kiosk bg-secondary opacity-70" : selected ? "border-sun bg-sun/20 font-semibold" : missed ? "border-brick bg-card" : "border-input bg-card hover:border-kiosk",
+    );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5">
+        <div role="group" aria-label="Portuguese phrases" className="space-y-2">
+          <p className="text-sm font-semibold text-muted-foreground">Portuguese</p>
+          <ul className="space-y-2">
+            {wordPairs.left.map((item, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  aria-pressed={selectedLeft === i}
+                  aria-disabled={item.matched || undefined}
+                  onClick={() => pickLeft(i)}
+                  className={tileStyle(item.matched, selectedLeft === i, wordPairs.missed?.[0] === i)}
+                >
+                  <span lang="pt-PT">{item.text}</span>
+                  {item.matched && <span className="sr-only"> (matched)</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div role="group" aria-label="English meanings" className="space-y-2">
+          <p className="text-sm font-semibold text-muted-foreground">English</p>
+          <ul className="space-y-2">
+            {wordPairs.right.map((item, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  aria-pressed={selectedRight === i}
+                  aria-disabled={item.matched || undefined}
+                  onClick={() => pickRight(i)}
+                  className={tileStyle(item.matched, selectedRight === i, wordPairs.missed?.[1] === i)}
+                >
+                  <span>{item.text}</span>
+                  {item.matched && <span className="sr-only"> (matched)</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p aria-live="polite" className="text-sm text-muted-foreground">
+        {selectedLeft !== null ? `Selected “${wordPairs.left[selectedLeft].text}” — now pick its English match.`
+          : selectedRight !== null ? `Selected “${wordPairs.right[selectedRight].text}” — now pick its Portuguese match.`
+          : "Pick one tile from each column to match the pair."}
+      </p>
+    </div>
+  );
+}
+
+export function DominoesGame({ dominoes, busy, onPlace }: { dominoes: NonNullable<PlayView["dominoes"]>; busy: boolean; onPlace: (tile: number) => void }) {
+  return (
+    <div className="space-y-5">
+      <div className="space-y-3 rounded-lg bg-kiosk p-4 text-white">
+        <p className="text-sm font-semibold text-sun">Grammar chain</p>
+        <ol className="flex flex-wrap items-center gap-2" aria-label="Placed domino chain">
+          <li className="inline-flex overflow-hidden rounded border-2 border-white/40 bg-kiosk-deep text-sm">
+            <span className="px-2.5 py-2 text-white/75">Start</span>
+            <span className="border-l-2 border-white/40 bg-white px-2.5 py-2 font-semibold text-kiosk-deep">{dominoes.startPrompt}</span>
+          </li>
+          {dominoes.chain.map((tile, i) => (
+            <li key={i} className="inline-flex overflow-hidden rounded border-2 border-white/40 bg-card text-sm text-foreground">
+              <span lang="pt-PT" className="px-2.5 py-2 font-semibold">{tile.left}</span>
+              <span className="border-l-2 border-input bg-secondary px-2.5 py-2">{tile.right}</span>
+            </li>
+          ))}
+          {dominoes.openPrompt !== null && (
+            <li className="inline-flex items-center rounded border-2 border-dashed border-sun bg-sun/15 px-3 py-2 text-sm font-semibold text-sun">
+              Match: {dominoes.openPrompt}
+            </li>
+          )}
+        </ol>
+      </div>
+
+      <div className="space-y-2">
+        <p className="font-semibold">Your domino tiles</p>
+        <ul role="group" aria-label="Domino tiles" className="grid gap-3 sm:grid-cols-2">
+          {dominoes.hand.map((tile, i) => {
+            const isMissed = dominoes.missed === i;
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  aria-disabled={tile.placed || undefined}
+                  onClick={() => { if (!busy && !tile.placed) onPlace(i); }}
+                  className={cn(
+                    "grid w-full grid-cols-2 overflow-hidden rounded border-2 text-left text-sm transition-colors sm:text-base",
+                    tile.placed ? "border-kiosk bg-secondary opacity-50" : isMissed ? "border-brick bg-card" : "border-input bg-card hover:border-kiosk",
+                  )}
+                >
+                  <span lang="pt-PT" className="px-3 py-3 font-semibold break-words">{tile.left}</span>
+                  <span className="sr-only">, opens </span>
+                  <span className="border-l-2 border-input bg-muted/40 px-3 py-3 text-muted-foreground break-words">{tile.right}</span>
+                  {tile.placed && <span className="sr-only">, placed</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <p aria-live="polite" className="text-sm text-muted-foreground">
+        {dominoes.openPrompt !== null
+          ? `Pick the tile whose left side fits “${dominoes.openPrompt}”.`
+          : "All six grammar tiles connected."}
+      </p>
+    </div>
+  );
+}
+
 const MARKS: Record<Mark, { style: string; label: string }> = {
   hit: { style: "bg-kiosk text-white", label: "right place" },
   near: { style: "bg-sun text-foreground underline underline-offset-4", label: "in the word, wrong place" },

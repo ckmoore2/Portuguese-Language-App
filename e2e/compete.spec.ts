@@ -85,6 +85,18 @@ test("board, card and word games work to the end", async ({ page }) => {
   await expect(page.getByRole("button", { name: /face down$/ })).toHaveCount(10);
   await expectNoSidewaysScroll(page);
 
+  await playAlone(page, "Word Pairs");
+  await page.getByRole("group", { name: "Portuguese phrases" }).getByRole("button").first().click();
+  await page.getByRole("group", { name: "English meanings" }).getByRole("button").first().click();
+  await expect(page.getByText(/^(Right\.|Not this time\.)/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  await playAlone(page, "Dominoes");
+  await expect(page.getByRole("group", { name: "Domino tiles" }).getByRole("button")).toHaveCount(6);
+  await page.getByRole("group", { name: "Domino tiles" }).getByRole("button").first().click();
+  await expect(page.getByText(/^(Right\.|Not this time\.)/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
   await playAlone(page, "Hangman");
   for (const letter of "aeiosrtnmdlcpugbqhfvzjxkwy") {
     const done = page.getByRole("heading", { name: "Finished", exact: true });

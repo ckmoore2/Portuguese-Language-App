@@ -1,6 +1,7 @@
 import { seededRandom, shuffle } from "@/lib/game/engine";
 import { normalize } from "@/lib/language/ptpt";
 import type { Recall } from "@/lib/session/srs";
+import { DOMINO_HAND, dominoRound } from "./dominoes";
 import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, triviaQuestion, wordQuestion, type Question } from "./questions";
 import { shadowLines } from "./shadow";
 import type { Action, Feedback, GameId, Mark, MatchSettings, PlayView } from "./types";
@@ -48,6 +49,7 @@ export const TRIVIA_MS = 20_000;
 export const BOARD_TURNS = 8;
 export const BOARD_STOPS = BOARD_TURNS * 3;
 export const PAIRS = 6;
+export const WORD_PAIRS = 8;
 export const WORD_TRIES = 6;
 export const HANGMAN_MISSES = 7;
 /** Allowance for a slow connection. */
@@ -97,6 +99,10 @@ function applyMove(state: PlayState, move: Move, now: number): PlayState {
       return playBoard(state, move, now);
     case "pairs":
       return playPairs(state, move, now);
+    case "word_match":
+      return playWordMatch(state, move, now);
+    case "dominoes":
+      return playDominoes(state, move, now);
     case "word":
       return playWord(state, move, now);
     case "hangman":
@@ -154,6 +160,53 @@ function playPairs(state: PlayState, move: Move, now: number): PlayState {
   const next = { ...state, turn, matched, open: null, missed: [], right: state.right + 1 };
   // A perfect memory would need about six turns; each extra one costs four points.
   return matched.length === PAIRS * 2 ? finish({ ...next, score: Math.max(10, 100 - 4 * (turn - PAIRS)) }, now) : next;
+}
+
+/** Deterministic shuffled column order for right-side English tiles in Word Pairs. */
+const rightOrderOf = (seed: number) => shuffle(Array.from({ length: WORD_PAIRS }, (_, i) => i), seededRandom(seed + 997));
+
+function playWordMatch(state: PlayState, move: Move, now: number): PlayState {
+  if (move.type !== "pair" || move.left < 0 || move.left >= WORD_PAIRS || move.right < 0 || move.right >= WORD_PAIRS) return state;
+  if (state.matched.includes(move.left)) return state;
+  const rightOrder = rightOrderOf(state.seed);
+  const target = rightOrder[move.right];
+  if (state.matched.includes(target)) return state;
+  const items = pickPairs(state.seed, WORD_PAIRS);
+  const turn = state.turn + 1;
+  if (target !== move.left) {
+    return {
+      ...state, turn, missed: [move.left, move.right],
+      feedback: { right: false, answer: items[move.left].phrase, en: "Not that match — try again." },
+    };
+  }
+  const matched = [...state.matched, move.left];
+  const item = items[move.left];
+  const next: PlayState = {
+    ...state, turn, matched, missed: [], right: state.right + 1,
+    feedback: { right: true, answer: item.phrase, en: item.en },
+  };
+  return matched.length === WORD_PAIRS ? finish({ ...next, score: Math.max(10, 100 - 8 * (turn - WORD_PAIRS)) }, now) : next;
+}
+
+function playDominoes(state: PlayState, move: Move, now: number): PlayState {
+  if (move.type !== "place" || move.tile < 0 || move.tile >= DOMINO_HAND || state.matched.includes(move.tile)) return state;
+  const round = dominoRound(state.seed, DOMINO_HAND);
+  const step = state.matched.length;
+  const picked = round.hand[move.tile];
+  const turn = state.turn + 1;
+  if (picked.step !== step) {
+    return {
+      ...state, turn, missed: [move.tile],
+      feedback: { right: false, answer: round.links[step].trigger, en: "That tile doesn't fit this slot yet." },
+    };
+  }
+  const matched = [...state.matched, move.tile];
+  const link = round.links[step];
+  const next: PlayState = {
+    ...state, turn, matched, missed: [], right: state.right + 1,
+    feedback: { right: true, answer: link.speak, en: `${link.trigger} → ${link.form} (${link.note})` },
+  };
+  return matched.length === DOMINO_HAND ? finish({ ...next, score: Math.max(10, 100 - 12 * (turn - DOMINO_HAND)) }, now) : next;
 }
 
 export function markGuess(guess: string, word: string): Mark[] {
@@ -223,7 +276,7 @@ export function viewOf(state: PlayState, now: number): PlayView {
   const { game, seed, question } = state;
   const base: PlayView = {
     game, score: state.score, done, msLeft: null, progress: null, feedback: state.feedback, question: null, board: null, cards: null,
-    missed: state.missed, word: null, hangman: null, line: null,
+    missed: state.missed, wordPairs: null, dominoes: null, word: null, hangman: null, line: null,
   };
   if (question) base.question = { kind: question.kind, prompt: question.prompt, options: question.options, tiles: question.tiles };
 
@@ -244,6 +297,29 @@ export function viewOf(state: PlayState, now: number): PlayView {
       const item = items[card >> 1];
       return { text: up.has(i) ? (portuguese ? item.phrase : item.en) : null, lang: portuguese && up.has(i) ? "pt-PT" : "en", matched: state.matched.includes(i) };
     });
+  }
+  if (game === "word_match") {
+    const items = pickPairs(seed, WORD_PAIRS);
+    const rightOrder = rightOrderOf(seed);
+    base.progress = { at: state.matched.length, of: WORD_PAIRS };
+    base.wordPairs = {
+      left: items.map((item, i) => ({ text: item.phrase, matched: state.matched.includes(i) })),
+      right: rightOrder.map((pairIndex) => ({ text: items[pairIndex].en, matched: state.matched.includes(pairIndex) })),
+      missed: state.missed.length === 2 ? [state.missed[0], state.missed[1]] : null,
+    };
+  }
+  if (game === "dominoes") {
+    const round = dominoRound(seed, DOMINO_HAND);
+    const placed = state.matched.map((idx) => round.hand[idx]);
+    const nextStep = placed.length;
+    base.progress = { at: nextStep, of: DOMINO_HAND };
+    base.dominoes = {
+      startPrompt: round.startPrompt,
+      chain: placed.map(({ left, right }) => ({ left, right })),
+      openPrompt: nextStep < DOMINO_HAND ? round.links[nextStep].trigger : null,
+      hand: round.hand.map((tile, i) => ({ left: tile.left, right: tile.right, placed: state.matched.includes(i) })),
+      missed: state.missed.length === 1 ? state.missed[0] : null,
+    };
   }
   if (game === "word") {
     const { letters, clue } = hiddenWord(seed);

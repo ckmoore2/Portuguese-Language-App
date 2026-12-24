@@ -15,7 +15,7 @@ const STORED = [
   ["Which lessons, stories and writing tasks you finished, your latest attempt time, number of tries and best score. We do not store the writing exercise text", "To choose your next lesson", "Needed to provide the app"],
   ["Short notes from tutor conversations", "So the tutor remembers your goals", "Our legitimate interest in useful lessons. You can turn this off in settings"],
   ["Which days you practiced, points, coins, coin goals, badges and your time zone", "To run streaks, badges and daily goals", "Needed to provide the app"],
-  ["If you join the games: a player name you pick from a list, matches, scores, rating, league, pod, pod story lines and whether you checked in by voice", "To run matches, leaderboards and study pods", "Needed to provide a feature you chose to join"],
+  ["If you join Compete: a player name you pick from a list, matches, scores, rating, league, pod, pod story lines and whether you checked in by voice", "To run matches, leaderboards and study pods", "Needed to provide a feature you chose to join"],
 ];
 const COMPANIES = [
   ["Supabase", "Accounts and the database", "Everything in the table above"],
@@ -52,7 +52,7 @@ export default async function PrivacyPage() {
       </section>
       <section>
         <h2>What other players see</h2>
-        <p>Nothing, unless you join the games. Then people you play against see your player name, score, rating changes and any ready-made phrase you send. Leaderboards show your player name and results unless you turn that off. Your pod sees your points for the day, whether you checked in, and your story lines.</p>
+        <p>Nothing, unless you join Compete. Then people you play against see your player name, score, rating changes and any ready-made phrase you send. Leaderboards show your player name and results unless you turn that off. Your pod sees your points for the day, whether you checked in, and your story lines.</p>
         <p>They never see your real name, email, region, notes or recordings. You can leave the games at any time, and that deletes your player data. Matches you shared with others keep your score and rating with no name or account attached, so their results still stand. The same happens if you delete your account. Matches are picked by game, settings and rating, nothing else.</p>
       </section>
       <section>

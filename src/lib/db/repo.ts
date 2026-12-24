@@ -249,6 +249,14 @@ export async function gradeCards(db: Conn, userId: string, outcomes: ReadonlyMap
     });
 }
 
+/** Brings words back tomorrow after a miss in a game. Words that aren't in review yet are left alone: nobody can forget what they haven't learned. */
+export async function bringBack(db: Db, userId: string, itemIds: readonly string[]) {
+  if (itemIds.length === 0) return;
+  const rows = await db.select({ itemId: reviewCards.itemId }).from(reviewCards)
+    .where(and(eq(reviewCards.userId, userId), inArray(reviewCards.itemId, [...itemIds])));
+  await gradeCards(db, userId, new Map(rows.map((row) => [row.itemId, false])));
+}
+
 /** Listening cards share the scheduling algorithm but have a separate queue from mission items. */
 export async function loomReviews(db: Db, userId: string) {
   return db.select({ itemId: reviewCards.itemId, dueAt: reviewCards.dueAt })

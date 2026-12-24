@@ -28,6 +28,15 @@ Topics and grammar points were compared with public outlines. No course text, au
 - Drawings for the regions, six missions, eight café items and four badge stamps, in `public/images/`. Paths are in `src/lib/content/assets.ts`
 - Four built-in **avatars** on the profile page. Only the picture's name is stored, in `users.avatar`. Run `npm run db:migrate` on any hosted database (`drizzle/0006_user_avatar.sql`)
 
+### Card and tile games, 23 December
+- **Games** (`/games`) is solo practice: memory cards, word pairs and grammar dominoes. It merges four drafts that overlapped, so there's one word list, one set of rules and one page
+- Decks: every mission's words for the learner's region, two pattern decks, and opposites, two-part words, verbs with their partners, and false friends
+- Memory cards can show words, pictures or sound. Word pairs has no clock unless the learner picks the 60-second sprint
+- Dominoes has nine pattern sets that never run out of moves, and three sentences to build tile by tile with two that don't belong
+- They earn no points. Only repeated misses are saved: a mission word already in review comes back tomorrow, and a missed pattern goes on the tutor's list. No new kind of data is stored
+- Compete has its own Word Pairs and Dominoes, scored on the server
+- No native speaker has reviewed the new sentences
+
 ### Desktop app, 23 December
 - `npm run desktop-icon` builds a Mac app (`scripts/desktop-app/main.swift`) that starts the local server, shows it in its own window and stops it when the window closes
 - It runs `next dev`, because local mode is blocked in production builds. It leaves alone a server you started in a terminal, and it won't show the browser tests' learner
@@ -36,7 +45,7 @@ Topics and grammar points were compared with public outlines. No course text, au
 - Its log is `.data/desktop/server.log`. The app isn't notarized by Apple, so make it on each Mac instead of sending it to someone
 
 ### Games and competing, also 22 December
-- **Compete** (optional): seven games. Sprint (60 seconds), trivia, a tram board game, pairs, a word puzzle, hangman, and a speaking trial with tongue twisters
+- **Compete** (optional): nine games. Sprint (60 seconds), trivia, a tram board game, pairs, word pairs, dominoes, a word puzzle, hangman, and a speaking trial with tongue twisters
 - On your own, 1 on 1, random groups of 4, 6 or 8, or friends with a code. Level and language direction for the sprint. Ranked sprints change an Elo rating and earn weekly league points (Bronze, Silver, Gold)
 - Leaderboards: all practice on one scale, league, rating, and one per game
 - Daily points and streaks, 16 badges, study pods with a shared streak, voice check-ins and a story relay, and coin goals
@@ -74,9 +83,9 @@ Known gaps:
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-338 automated tests, typecheck, lint and production build pass.
+356 automated tests, typecheck, lint and production build pass.
 
-98 Playwright tests (49 at phone width, 49 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fifteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+108 Playwright tests (54 at phone width, 54 at desktop) cover the Compete games, the solo card and tile games, accounts, onboarding, full sessions with the break and exit check, all fifteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 
