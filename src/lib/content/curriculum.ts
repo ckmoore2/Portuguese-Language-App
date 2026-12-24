@@ -14,6 +14,8 @@ export interface Unit {
   /** What the learner can do afterwards. */
   canDo: string;
   lessons: readonly string[];
+  /** Lessons from the list above that came after people had started. They never undo a finished unit. */
+  addedLater?: readonly string[];
   mission: MissionType;
   story: string;
   writing: string;
@@ -28,7 +30,7 @@ export const UNITS: readonly Unit[] = [
   {
     id: "get_around", level: "A1", title: "Get around by train and bus",
     canDo: "Find the station, buy a ticket and understand departure times.",
-    lessons: ["where_is", "what_time"], mission: "transit_ticket", story: "comboio_das_nove", writing: "w_meeting_point",
+    lessons: ["where_is", "what_time", "words_tion"], addedLater: ["words_tion"], mission: "transit_ticket", story: "comboio_das_nove", writing: "w_meeting_point",
   },
   {
     id: "introduce", level: "A1", title: "Introduce yourself and fill in a form",
@@ -53,7 +55,7 @@ export const UNITS: readonly Unit[] = [
   {
     id: "clothes", level: "A1", title: "Shop for clothes",
     canDo: "Point out this one or that one, and ask to try it on.",
-    lessons: ["this_that"], mission: "clothes_shop", story: "sapatos_novos", writing: "w_clothes_exchange",
+    lessons: ["this_that", "false_friends"], addedLater: ["false_friends"], mission: "clothes_shop", story: "sapatos_novos", writing: "w_clothes_exchange",
   },
   {
     id: "pharmacy", level: "A1", title: "Use a pharmacy",
@@ -68,12 +70,12 @@ export const UNITS: readonly Unit[] = [
   {
     id: "directions", level: "A2", title: "Follow directions",
     canDo: "Understand directions and instructions, and give simple ones.",
-    lessons: ["commands", "with_me"], mission: "finding_way", story: "procura_museu", writing: "w_directions",
+    lessons: ["commands", "with_me", "through_in_a"], addedLater: ["through_in_a"], mission: "finding_way", story: "procura_museu", writing: "w_directions",
   },
   {
     id: "home", level: "A2", title: "Choose a home",
     canDo: "Compare two places, and give an opinion with a reason.",
-    lessons: ["comparing", "opinions"], mission: "apartment_viewing", story: "visita_apartamento", writing: "w_compare_homes",
+    lessons: ["comparing", "opinions", "words_ty_ly"], addedLater: ["words_ty_ly"], mission: "apartment_viewing", story: "visita_apartamento", writing: "w_compare_homes",
   },
   {
     id: "work", level: "A2", title: "Talk about work",

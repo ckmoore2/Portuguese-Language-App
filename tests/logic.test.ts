@@ -150,6 +150,18 @@ describe("path through the units", () => {
     expect(path.units[0].status).toBe("revisit");
     expect(secondMission(path, [], stuck.plays, 3)).toBe(first.mission);
   });
+  it("keeps a finished unit finished when a lesson is added to it, and brings that lesson into the session", () => {
+    const unit = UNITS.find((entry) => entry.addedLater)!;
+    const [added] = unit.addedLater!;
+    const before = UNITS.slice(0, UNITS.indexOf(unit) + 1);
+    const study = before.flatMap((entry) => entry.lessons).filter((id) => id !== added).map((id) => lesson(id, 1));
+    const metMissions = before.map((entry) => entry.mission);
+    const next = UNITS[before.length];
+    expect(buildPath(input({ study, metMissions }))).toMatchObject({ unitsDone: before.length, current: { id: next.id }, lessons: [next.lessons[0], added] });
+    const caughtUp = buildPath(input({ study: [...study, lesson(added, 1)], metMissions }));
+    expect(caughtUp.lessons).not.toContain(added);
+    for (const entry of UNITS) for (const id of entry.addedLater ?? []) expect(entry.lessons).toContain(id);
+  });
   it("goes back to the lesson that failed, not the one that was met", () => {
     const [met, failed] = first.lessons;
     const study = UNITS.flatMap((unit) => unit.lessons.map((id) => (id === failed ? lesson(id, 0.5, MOVE_ON_AFTER) : lesson(id, 1))));

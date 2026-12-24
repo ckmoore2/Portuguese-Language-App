@@ -10,8 +10,10 @@
 The translator has not been run with a real AI model, and login has not been run against a real Supabase project.
 
 ### Lessons from A1 to A2, also 22 December
-- **Lessons** (`/learn`): 14 units, each with lessons, a mission, a story and a writing task. 32 lessons, 14 stories, 14 writing tasks and 14 missions in all
+- **Lessons** (`/learn`): 14 units, each with lessons, a mission, a story and a writing task. 36 lessons, 14 stories, 14 writing tasks and 14 missions in all
 - **Listen, then repeat** plays a phrase, then opens the microphone. It covers every example line in a lesson and the "say the item" rounds in missions
+- Four lessons on word patterns (*-ção*, *-dade*, *-mente*), look-alikes and *num/pelo*, added 23 December. They are listed as `addedLater` in `curriculum.ts`, so they come up in the session without undoing a finished unit
+- **Say it three times** (`/learn/aloud/[unit]`): one message in 60, 45 and 30 seconds. Optional, not scored, recordings never leave the browser. Adapted from Paul Nation's 4/3/2 activity; our shorter version is untested
 - Every lesson ends with four exercises: choose, put in order, type. A clue after the first miss, the answer after the second
 - The session follows results: next unmet lesson, the unit's mission, then a mission from the learner's goals (`src/lib/session/path.ts`)
 - Writing is checked on the device. With an AI key, `/api/writing` gives clues first and a correction after a change. Text is never saved
@@ -60,9 +62,9 @@ Known gaps:
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-310 automated tests, typecheck, lint and production build pass.
+322 automated tests, typecheck, lint and production build pass.
 
-76 Playwright tests (38 at phone width, 38 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fourteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+92 Playwright tests (46 at phone width, 46 at desktop) cover the games, accounts, onboarding, full sessions with the break and exit check, all fourteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 

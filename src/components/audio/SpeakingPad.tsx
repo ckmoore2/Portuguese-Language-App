@@ -3,7 +3,7 @@
 import { Ear, Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { startRecording, type Recording } from "@/lib/audio/client/recorder";
+import { microphoneProblem, startRecording, type Recording } from "@/lib/audio/client/recorder";
 import { speakToEnd, stopSpeaking, type SpeakOutcome } from "@/lib/audio/client/speaker";
 import { VoiceNotice } from "./SpeakButton";
 import type { SpeechAssessment } from "@/lib/audio/types";
@@ -95,13 +95,7 @@ export function SpeakingPad({ reference, model, mustInclude, onResult, finished 
       setState({ step: "recording" });
     } catch (error) {
       if (!alive.current || mine !== attempt.current) return;
-      const blocked = error instanceof DOMException && error.name === "NotAllowedError";
-      setState({
-        step: "error",
-        message: blocked
-          ? "The microphone is blocked. Allow it in your browser's site settings, or skip speaking for now."
-          : "No microphone was found. Connect one, or skip speaking for now.",
-      });
+      setState({ step: "error", message: microphoneProblem(error) });
     }
   }
 
