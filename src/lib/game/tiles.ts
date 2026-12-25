@@ -54,17 +54,20 @@ const PAIRS_PER_ROUND = 5;
 
 export interface PairRound {
   left: readonly TilePair[];
+  /** The same pairs in another order, plus any tiles that belong nowhere. */
   right: readonly TilePair[];
 }
 
 /** Splits a deck into rounds of up to five, evenly, so the last one is never a single obvious pair. */
-export function buildPairRounds(pairs: readonly TilePair[], seed: number, due: readonly string[] = []): PairRound[] {
+export function buildPairRounds(pairs: readonly TilePair[], seed: number, due: readonly string[] = [], extras?: { perRound: number; pool: readonly TilePair[] }): PairRound[] {
   const random = seededRandom(seed);
+  const spare = shuffle((extras?.pool ?? []).filter((extra) => pairs.every((pair) => pair.id !== extra.id && pair.right !== extra.right)), random);
   const order = choosePairs(pairs, pairs.length, random, due);
   const rounds = Math.ceil(order.length / PAIRS_PER_ROUND);
   return Array.from({ length: rounds }, (_, i) => {
     const left = order.slice(Math.round((i * order.length) / rounds), Math.round(((i + 1) * order.length) / rounds));
-    const mixed = shuffle(left, random);
+    const perRound = extras?.perRound ?? 0;
+    const mixed = shuffle([...left, ...spare.slice(i * perRound, (i + 1) * perRound)], random);
     // A column that lines up exactly would give the answers away.
     return { left, right: mixed.length > 1 && mixed.every((pair, n) => pair === left[n]) ? [...mixed.slice(1), mixed[0]] : mixed };
   });

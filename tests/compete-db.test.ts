@@ -36,6 +36,16 @@ async function sprint(user: string, matchId: string, right: number, at = MONDAY)
 }
 
 describe("matches", () => {
+  it("gives both Word Pairs players the same board when a pack arrives between their starts", async () => {
+    const request: MatchRequest = { ...ranked, game: "word_match", ranked: false };
+    const sunday = new Date("2026-12-27T20:00:00Z"), monday = new Date("2026-12-28T01:00:00Z");
+    const matchId = await findMatch(db, CAM, request, sunday);
+    expect(await findMatch(db, DEE, request, sunday)).toBe(matchId);
+    const one = await moveInMatch(db, CAM, matchId, "start", sunday);
+    const two = await moveInMatch(db, DEE, matchId, "start", monday);
+    expect(two!.startedAt).toBe(monday.getTime());
+    expect(two!.words).toEqual(one!.words);
+  });
   it("won't give two people one name", async () => {
     await saveOnboarding(db, id("e"), { region: "porto", cefr: "A0", timeline: "exploring", style: "examples", goalFacts: [] });
     expect(await joinPlay(db, id("e"), "Galo Azul 101", true)).toBe(false);

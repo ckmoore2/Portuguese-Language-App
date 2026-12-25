@@ -17,20 +17,23 @@ const GAMES: Record<TileGame, { title: string; how: string }> = {
 };
 const FACES: Record<MemoryFace, string> = { words: "Words", pictures: "Pictures", sound: "Sound" };
 
-export function TileGames({ decks, due, seed, serverVoice }: { decks: readonly TileDeck[]; due: readonly string[]; seed: number; serverVoice: boolean }) {
+export function TileGames({ decks, due, seed, serverVoice, startDomino }: { decks: readonly TileDeck[]; due: readonly string[]; seed: number; serverVoice: boolean; startDomino: string }) {
   const [game, setGame] = useState<TileGame>("memory");
   const [deckId, setDeckId] = useState(decks[0].id);
-  const [dominoId, setDominoId] = useState(DOMINO_SETS[0].id);
+  const [dominoId, setDominoId] = useState(startDomino);
   const [size, setSize] = useState<number>(6);
   const [wanted, setWanted] = useState<MemoryFace>("words");
   const [sprint, setSprint] = useState(false);
   const [deal, setDeal] = useState(0);
+  /** How many new boards were asked for. Fresh decks move on to their next words each time. */
+  const [turn, setTurn] = useState(0);
   /** Missed pairs from a memory game, practiced as word pairs. */
   const [review, setReview] = useState<TilePair[] | null>(null);
   const canHear = useCanHear(serverVoice);
   useEffect(() => stopSpeaking, []);
 
-  const deck = decks.find((entry) => entry.id === deckId) ?? decks[0];
+  const chosen = decks.find((entry) => entry.id === deckId) ?? decks[0];
+  const deck = chosen.deals ? { ...chosen, pairs: chosen.deals[turn % chosen.deals.length] } : chosen;
   const domino = [...DOMINO_SETS, ...SENTENCE_CHAINS].find((entry) => entry.id === dominoId) ?? DOMINO_SETS[0];
   const faces = (Object.keys(FACES) as MemoryFace[]).filter((face) => (face === "pictures" ? deck.pictures : face === "sound" ? canHear : true));
   const face = faces.includes(wanted) ? wanted : "words";
@@ -42,7 +45,7 @@ export function TileGames({ decks, due, seed, serverVoice }: { decks: readonly T
     setReview(null);
     setDeal((n) => n + 1);
   }
-  const again = () => change(() => undefined);
+  const again = () => change(() => setTurn((n) => n + 1));
 
   // The end screen's buttons vanish with the old game, so take the keyboard to the new one.
   const board = useRef<HTMLParagraphElement>(null);

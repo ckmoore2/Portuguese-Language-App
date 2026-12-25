@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { TileResult } from "@/app/actions";
 import { VoiceNotice } from "@/components/audio/SpeakButton";
 import { percent } from "@/components/SkillScores";
 import { Button } from "@/components/ui/button";
-import type { TileDeck } from "@/lib/content/tiles";
+import { FRESH, type TileDeck } from "@/lib/content/tiles";
 import { accuracy } from "@/lib/game/engine";
 import { buildPairRounds, forgotten, NEW_PAIRS, pairScores, pickTile } from "@/lib/game/tiles";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ interface Props {
 
 export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
   const [lap, setLap] = useState(0);
-  const [rounds, setRounds] = useState(() => buildPairRounds(deck.pairs, seed, due));
+  const [rounds, setRounds] = useState(() => buildPairRounds(deck.pairs, seed, due, deck.extras));
   const [round, setRound] = useState(0);
   const [state, setState] = useState(NEW_PAIRS);
   const [joined, setJoined] = useState(0);
@@ -55,7 +56,7 @@ export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
       if (sprint && left.every((pair) => after.matched.includes(pair.id))) {
         if (round + 1 < rounds.length) setRound(round + 1);
         else {
-          setRounds(buildPairRounds(deck.pairs, seed + lap + 1));
+          setRounds(buildPairRounds(deck.pairs, seed + lap + 1, [], deck.extras));
           setLap(lap + 1);
           setRound(0);
           return setState({ ...NEW_PAIRS, misses: after.misses });
@@ -67,8 +68,10 @@ export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
 
   if (sprint ? timeUp : round === rounds.length - 1 && cleared) {
     const again = sprint ? [] : forgotten(state.misses);
-    // Only mission words have a place in the review schedule; the server checks each id.
-    const miss = deck.group === "Mission words" && again.length > 0 ? { game: "pairs" as const, itemIds: again } : null;
+    // Only mission and bank words have a review schedule; the server checks each id.
+    const miss: TileResult | null = deck.group === FRESH && !sprint
+      ? { game: "bank", results: deck.pairs.map((pair) => ({ id: pair.id, recall: !state.misses[pair.id] })) }
+      : deck.group === "Mission words" && again.length > 0 ? { game: "pairs", itemIds: again } : null;
     return (
       <Result title={sprint ? "Time's up" : "All joined"} miss={miss} onAgain={onAgain}>
         <p>{sprint ? `${joined} ${joined === 1 ? "pair" : "pairs"} in ${SPRINT_SECONDS} seconds.` : `You got ${percent(accuracy(pairScores(state)) ?? 0)}.`}</p>
@@ -106,7 +109,7 @@ export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
       <div aria-live="polite" className="min-h-20 space-y-3">
         {last?.fits && <PairLine pair={find(last.left)}>{!sprint && find(last.left).clue && <p className="max-w-prose text-muted-foreground">{find(last.left).clue}</p>}</PairLine>}
         {last && !last.fits && <Miss pair={find(last.left)} rightLang={deck.rightLang} showAnswer={state.misses[last.left] > 1} />}
-        {!last && <p className="text-muted-foreground">{picked ? "Now pick the tile that goes with it." : "Pick a tile from either side."}</p>}
+        {!last && <p className="text-muted-foreground">{picked ? "Now pick the tile that goes with it." : `Pick a tile from either side.${right.length > left.length ? ` ${right.length - left.length === 1 ? "One tile on the right doesn't" : `${right.length - left.length} tiles on the right don't`} belong.` : ""}`}</p>}
       </div>
       {cleared && <Button ref={next} size="lg" onClick={() => { setRound(round + 1); setState({ ...state, last: null }); }}>Next round</Button>}
       <VoiceNotice outcome={outcome} />

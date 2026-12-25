@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getUserId } from "@/lib/auth";
+import { findBankEntry } from "@/lib/content/bank";
 import { AVATAR_IDS, type AvatarId } from "@/lib/content/assets";
 import { GOAL_IDS, GOALS } from "@/lib/content/goals";
 import { LOOM_CARDS } from "@/lib/content/loom";
@@ -165,21 +166,31 @@ export async function completeStudy(input: z.input<typeof studySchema>): Promise
   await saveStudy(await getDb(), userId, { kind, itemId, score: firstTry === null ? null : firstTry ? 1 : 0.5 });
 }
 
-const tileMissSchema = z.discriminatedUnion("game", [
+const tileResultSchema = z.discriminatedUnion("game", [
   z.object({ game: z.literal("pairs"), itemIds: z.array(z.string().max(80)).min(1).max(20) }),
+  z.object({
+    game: z.literal("bank"),
+    results: z.array(z.object({ id: z.string().max(80), recall: z.union([z.boolean(), z.literal("seen")]) })).min(1).max(20),
+  }),
   z.object({ game: z.literal("dominoes"), setId: z.string().max(60) }),
 ]);
-export type TileMiss = z.input<typeof tileMissSchema>;
+export type TileResult = z.input<typeof tileResultSchema>;
 
 /**
  * Card and tile games are for practice, so only repeated misses are kept: a word comes back for review,
- * and a grammar pattern goes on the list of things to work on.
+ * and a grammar pattern goes on the list of things to work on. Bank words are the exception: every result,
+ * except in the sprint, sets when that word comes up again. They have their own queue, so picking a tile never counts as progress
+ * on the words the missions teach.
  */
-export async function saveTileMiss(input: TileMiss): Promise<void> {
+export async function saveTileResult(input: TileResult): Promise<void> {
   const userId = await requireUser();
-  const miss = tileMissSchema.parse(input);
+  const miss = tileResultSchema.parse(input);
   const db = await getDb();
   if (miss.game === "pairs") return bringBack(db, userId, miss.itemIds.filter((id) => findItem(id)));
+  if (miss.game === "bank") {
+    const known = miss.results.filter(({ id }) => findBankEntry(id));
+    return gradeCards(db, userId, new Map(known.map(({ id, recall }) => [id, recall])));
+  }
   const lesson = findLesson(findDominoSet(miss.setId)?.lesson ?? "");
   if (!lesson) throw new Error("Unknown domino set");
   await addEvents(db, userId, [{ eventType: "grammar_error", conceptTag: lesson.id, correctionOrNote: lesson.pattern }]);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { saveTileMiss, type TileMiss } from "@/app/actions";
+import { saveTileResult, type TileResult } from "@/app/actions";
 import { SpeakLine } from "@/components/audio/SpeakButton";
 import { Button } from "@/components/ui/button";
 import { speak, type SpeakOutcome } from "@/lib/audio/client/speaker";
@@ -29,8 +29,14 @@ export function PairLine({ pair, children }: { pair: TilePair; children?: ReactN
   );
 }
 
-/** The end of a game. Repeated misses are saved once, and only if there were any. */
-export function Result({ title, miss, onAgain, children, extra }: { title: string; miss: TileMiss | null; onAgain: () => void; children?: ReactNode; extra?: ReactNode }) {
+const NOT_SAVED: Record<TileResult["game"], string> = {
+  pairs: "The words you missed weren't saved for review.",
+  bank: "This game wasn't saved, so the same words may come up again.",
+  dominoes: "This pattern wasn't added to your list to work on.",
+};
+
+/** The end of a game. Saves once, when there is something to save. */
+export function Result({ title, miss, onAgain, children, extra }: { title: string; miss: TileResult | null; onAgain: () => void; children?: ReactNode; extra?: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const started = useRef(false);
   const [failed, setFailed] = useState(false);
@@ -38,7 +44,7 @@ export function Result({ title, miss, onAgain, children, extra }: { title: strin
   async function save() {
     setFailed(false);
     try {
-      if (miss) await saveTileMiss(miss);
+      if (miss) await saveTileResult(miss);
     } catch {
       setFailed(true);
     }
@@ -55,7 +61,7 @@ export function Result({ title, miss, onAgain, children, extra }: { title: strin
     <section className="space-y-5 border-l-4 border-sun bg-card p-5">
       <h2 ref={heading} tabIndex={-1} className="outline-none">{title}</h2>
       {children}
-      {failed && <p role="alert" className="flex flex-wrap items-center gap-3 text-brick">{miss?.game === "dominoes" ? "This pattern wasn't added to your list to work on." : "The words you missed weren't saved for review."}<Button variant="outline" onClick={() => void save()}>Save again</Button></p>}
+      {failed && <p role="alert" className="flex flex-wrap items-center gap-3 text-brick">{miss && NOT_SAVED[miss.game]}<Button variant="outline" onClick={() => void save()}>Save again</Button></p>}
       <div className="flex flex-wrap gap-3"><Button size="lg" onClick={onAgain}>Play again</Button>{extra}</div>
     </section>
   );
