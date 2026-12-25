@@ -56,6 +56,7 @@ Before calling work done: test, typecheck, lint and build all pass. After UI cha
 | `src/lib/language/ptpt.ts` | Brazilian-form check, spoken and typed answer matching |
 | `src/components/games/MissionGame.tsx` | The game UI all missions share |
 | `src/lib/content/tiles.ts`, `src/lib/game/tiles.ts` | Solo memory, word pairs and dominoes at `/games`. A new deck, domino set or sentence chain is data |
+| `src/lib/content/bank.ts`, `src/lib/game/rotation.ts` | Word and sentence bank for the games, and what comes up next. How to add a pack: `docs/BANK.md` |
 | `src/components/games/tiles/` | Their screens |
 | `src/components/session/` | Session runner and its steps |
 | `src/lib/compete/` | Games, ratings, leagues, streaks, points and pledges: plain functions, no database |

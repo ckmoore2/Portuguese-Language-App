@@ -1,3 +1,4 @@
+import { BANK_PREFIX } from "@/lib/content/bank";
 import { randomInt } from "node:crypto";
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, notLike, lt, lte, max, or, sql } from "drizzle-orm";
 import { play as applyMove, playMs, SPRINT_MS, startPlay, type Move, type PlayState } from "@/lib/compete/engine";
@@ -223,7 +224,7 @@ export async function keptItemIds(db: Db, userId: string, days: number): Promise
   const rows = await db
     .select({ itemId: reviewCards.itemId })
     .from(reviewCards)
-    .where(and(eq(reviewCards.userId, userId), notLike(reviewCards.itemId, "loom:%"), gte(reviewCards.intervalDays, days)));
+    .where(and(eq(reviewCards.userId, userId), notLike(reviewCards.itemId, "loom:%"), notLike(reviewCards.itemId, `${BANK_PREFIX}%`), gte(reviewCards.intervalDays, days)));
   return rows.map((row) => row.itemId);
 }
 
@@ -257,6 +258,13 @@ export async function bringBack(db: Db, userId: string, itemIds: readonly string
   await gradeCards(db, userId, new Map(rows.map((row) => [row.itemId, false])));
 }
 
+/** The review dates of bank words and sentences, which have a queue of their own. */
+export async function bankCards(db: Db, userId: string) {
+  return db.select({ itemId: reviewCards.itemId, intervalDays: reviewCards.intervalDays, dueAt: reviewCards.dueAt })
+    .from(reviewCards)
+    .where(and(eq(reviewCards.userId, userId), like(reviewCards.itemId, `${BANK_PREFIX}%`)));
+}
+
 /** Listening cards share the scheduling algorithm but have a separate queue from mission items. */
 export async function loomReviews(db: Db, userId: string) {
   return db.select({ itemId: reviewCards.itemId, dueAt: reviewCards.dueAt })
@@ -268,7 +276,7 @@ export async function dueCards(db: Db, userId: string, limit = 8, now = new Date
   const rows = await db
     .select({ itemId: reviewCards.itemId })
     .from(reviewCards)
-    .where(and(eq(reviewCards.userId, userId), notLike(reviewCards.itemId, "loom:%"), lte(reviewCards.dueAt, now)))
+    .where(and(eq(reviewCards.userId, userId), notLike(reviewCards.itemId, "loom:%"), notLike(reviewCards.itemId, `${BANK_PREFIX}%`), lte(reviewCards.dueAt, now)))
     .orderBy(asc(reviewCards.dueAt))
     .limit(limit);
   return rows.map((row) => row.itemId);
@@ -694,7 +702,11 @@ export async function moveInMatch(db: Db, userId: string, matchId: string, move:
     if (entry.finishedAt || match.settledAt || match.closesAt <= now) return entry.state;
     const before = entry.state;
     if (!before && move !== "start") return null;
-    const after = !before ? startPlay(match.game, match.seed, match.settings, now.getTime()) : move === "start" ? before : applyMove(before, move, now.getTime());
+    // Everyone in a Word Pairs match gets the words the first player got, even if the bank has grown since.
+    const [first] = !before && match.game === "word_match"
+      ? await tx.select({ state: matchPlayers.state }).from(matchPlayers).where(and(eq(matchPlayers.matchId, matchId), isNotNull(matchPlayers.state))).limit(1)
+      : [];
+    const after = !before ? startPlay(match.game, match.seed, match.settings, now.getTime(), first?.state?.words) : move === "start" ? before : applyMove(before, move, now.getTime());
     if (after === before) return after;
     if (!before) await tx.update(matches).set({ closesAt: closesNoSoonerThan(now, START_MINUTES * 60_000) }).where(eq(matches.id, matchId));
     await saveGame(tx, userId, matchId, after, now);

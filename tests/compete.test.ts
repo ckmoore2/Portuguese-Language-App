@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DOMINO_HAND, DOMINO_LINKS, dominoRound } from "@/lib/compete/dominoes";
 import { BOARD_TURNS, HANGMAN_MISSES, markGuess, MAX_PAUSE_MS, PAIRS, play, playMs, SPRINT_MS, startPlay, TRIVIA_MS, TRIVIA_TURNS, viewOf, WORD_PAIRS, type PlayState } from "@/lib/compete/engine";
 import { isPublicName, suggestNames } from "@/lib/compete/names";
-import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, questionsWord, triviaQuestion, wordQuestion } from "@/lib/compete/questions";
+import { BANK } from "@/lib/content/bank";
+import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, pickWordPairs, questionsWord, triviaQuestion, wordQuestion } from "@/lib/compete/questions";
 import {
   addDays, compareEntrants, dayIn, leaguePoints, longestStreak, nextTier, placeOf, playPoints, podStreak, POINTS, ratingChanges, splitPot, streak, weekOf, type Entrant,
 } from "@/lib/compete/rules";
@@ -209,7 +210,7 @@ describe("games", () => {
     expect(view.wordPairs?.left).toHaveLength(WORD_PAIRS);
     expect(view.wordPairs?.right).toHaveLength(WORD_PAIRS);
     expect(view.wordPairs?.left.every((item) => !item.matched)).toBe(true);
-    const items = pickPairs(7, WORD_PAIRS);
+    const items = startState.words!;
     const rightIndexFor = (leftIdx: number) => view.wordPairs!.right.findIndex((entry) => entry.text === items[leftIdx].en);
     // Miss first
     const wrongRight = (rightIndexFor(0) + 1) % WORD_PAIRS;
@@ -224,6 +225,15 @@ describe("games", () => {
     expect(state.finishedAt).not.toBeNull();
     expect(state.score).toBe(92);
     expect(play(state, { type: "pair", left: 0, right: rightIndexFor(0) }, T0 + 9000)).toBe(state);
+  });
+  it("word_match: deals only words that have come out, and keeps its board when the bank grows", () => {
+    const early = new Date("2026-12-24T12:00:00Z");
+    const hidden = new Set(BANK.filter((pack) => pack.from > "2026-12-24").flatMap((pack) => pack.entries.map((entry) => entry.left)));
+    for (let seed = 0; seed < 200; seed++) expect(pickWordPairs(seed, WORD_PAIRS, early).filter((word) => hidden.has(word.phrase))).toEqual([]);
+    const first = startPlay("word_match", 7, EASY, early.getTime());
+    const second = startPlay("word_match", 7, EASY, new Date("2027-02-01T12:00:00Z").getTime(), first.words);
+    expect(viewOf(second, T0).wordPairs).toEqual(viewOf(first, T0).wordPairs);
+    expect(viewOf(second, T0)).not.toHaveProperty("words");
   });
   it("dominoes: enforces grammar order, hides step ids, and scores misses", () => {
     const startState = start("dominoes");

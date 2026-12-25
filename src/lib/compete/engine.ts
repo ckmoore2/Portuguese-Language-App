@@ -2,7 +2,7 @@ import { seededRandom, shuffle } from "@/lib/game/engine";
 import { normalize } from "@/lib/language/ptpt";
 import type { Recall } from "@/lib/session/srs";
 import { DOMINO_HAND, dominoRound } from "./dominoes";
-import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, triviaQuestion, wordQuestion, type Question } from "./questions";
+import { hiddenPhrase, hiddenWord, isRight, kindsFor, pickPairs, pickWordPairs, triviaQuestion, wordQuestion, type PairWord, type Question } from "./questions";
 import { shadowLines } from "./shadow";
 import type { Action, Feedback, GameId, Mark, MatchSettings, PlayView } from "./types";
 
@@ -30,6 +30,8 @@ export interface PlayState {
   matched: number[];
   open: number | null;
   missed: number[];
+  /** Word Pairs only: the words on the board. Kept here, because the bank they come from grows while matches are open. */
+  words?: readonly PairWord[];
   /** Word: guesses so far. Hangman: letters tried. */
   tried: string[];
   /** Speaking only: total recording time. */
@@ -61,11 +63,12 @@ const BONUS = 5;
 
 const BOARD_KINDS = { 1: ["meaning"], 2: ["listen", "portuguese"], 3: ["type", "unscramble"] } as const;
 
-export function startPlay(game: GameId, seed: number, settings: MatchSettings, now: number): PlayState {
+export function startPlay(game: GameId, seed: number, settings: MatchSettings, now: number, words?: readonly PairWord[]): PlayState {
   const state: PlayState = {
     game, seed, settings, startedAt: now, finishedAt: null, askedAt: now, turn: 0, score: 0, right: 0, question: null, feedback: null,
     recalls: [], position: 0, steps: null, matched: [], open: null, missed: [], tried: [], spokenMs: 0,
     rightAt: null, movedAt: now, activeMs: 0,
+    ...(game === "word_match" && { words: words ?? pickWordPairs(seed, WORD_PAIRS, new Date(now)) }),
   };
   return { ...state, question: nextQuestion(state) };
 }
@@ -165,13 +168,16 @@ function playPairs(state: PlayState, move: Move, now: number): PlayState {
 /** Deterministic shuffled column order for right-side English tiles in Word Pairs. */
 const rightOrderOf = (seed: number) => shuffle(Array.from({ length: WORD_PAIRS }, (_, i) => i), seededRandom(seed + 997));
 
+/** Games started before the words were kept used the missions' words. */
+const wordsOf = (state: PlayState): readonly PairWord[] => state.words ?? pickPairs(state.seed, WORD_PAIRS);
+
 function playWordMatch(state: PlayState, move: Move, now: number): PlayState {
   if (move.type !== "pair" || move.left < 0 || move.left >= WORD_PAIRS || move.right < 0 || move.right >= WORD_PAIRS) return state;
   if (state.matched.includes(move.left)) return state;
   const rightOrder = rightOrderOf(state.seed);
   const target = rightOrder[move.right];
   if (state.matched.includes(target)) return state;
-  const items = pickPairs(state.seed, WORD_PAIRS);
+  const items = wordsOf(state);
   const turn = state.turn + 1;
   if (target !== move.left) {
     return {
@@ -299,7 +305,7 @@ export function viewOf(state: PlayState, now: number): PlayView {
     });
   }
   if (game === "word_match") {
-    const items = pickPairs(seed, WORD_PAIRS);
+    const items = wordsOf(state);
     const rightOrder = rightOrderOf(seed);
     base.progress = { at: state.matched.length, of: WORD_PAIRS };
     base.wordPairs = {

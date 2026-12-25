@@ -123,6 +123,45 @@ export const DOMINO_SETS: readonly DominoSet[] = [
     },
   },
   {
+    id: "to_be",
+    title: "Two ways to say “to be”",
+    level: "A1",
+    goal: "Use ser for who someone is, and estar for where or how they are now.",
+    openings: [
+      ...ends("ser", { "Sou": "I'm", "O João é": "João is" }),
+      ...ends("estar", { "Estou": "I'm", "O João está": "João is" }),
+    ],
+    endings: [
+      ...ends("ser", { "de Chicago": "from Chicago", "estudante": "a student", "fã de futebol": "a soccer fan", "de uma família grande": "from a big family" }),
+      ...ends("estar", { "em casa": "at home", "à espera do autocarro": "waiting for the bus", "com fome": "hungry", "a trabalhar": "working", "de férias": "on vacation" }),
+    ],
+    clues: {
+      ser: "Sou and é say who someone is or where they're from.",
+      estar: "Estou and está say where someone is, or how they are at the moment.",
+    },
+  },
+  {
+    id: "verbs_that_need_a_word",
+    title: "Verbs that need de, em or com",
+    level: "A2",
+    goal: "Each verb takes its own small word. Find the ending that has it.",
+    openings: [
+      ...ends("de", { "Gosto": "I like", "Preciso": "I need", "Lembro-me": "I remember" }),
+      ...ends("em", { "Penso": "I think about", "Acredito": "I believe in" }),
+      ...ends("com", { "Sonho": "I dream about", "Conto": "I'm counting on" }),
+    ],
+    endings: [
+      ...ends("de", { "de ti": "you", "da minha família": "my family", "desta cidade": "this city" }),
+      ...ends("em", { "em ti": "you", "na minha família": "my family", "no futuro": "the future" }),
+      ...ends("com", { "contigo": "you", "com a minha família": "my family", "com dias melhores": "better days" }),
+    ],
+    clues: {
+      de: "This verb takes de. Look for de, da or desta.",
+      em: "This verb takes em. Look for em, na or no.",
+      com: "This verb takes com. Look for com or contigo.",
+    },
+  },
+  {
     id: "this_these",
     title: "This one, those ones",
     level: "A1",
@@ -347,7 +386,8 @@ export interface TilePair {
   checkedAt?: string;
 }
 
-export const DECK_GROUPS = ["Mission words", "Patterns", "Word pairs"] as const;
+export const FRESH = "Fresh for you";
+export const DECK_GROUPS = [FRESH, "Mission words", "Patterns", "Word pairs"] as const;
 
 export interface TileDeck {
   id: string;
@@ -360,6 +400,10 @@ export interface TileDeck {
   /** Every pair has its own picture. */
   pictures?: boolean;
   pairs: readonly TilePair[];
+  /** Fresh decks only: what each new game deals, in order. `pairs` is the first of them. */
+  deals?: ReadonlyArray<readonly TilePair[]>;
+  /** Fresh decks only: tiles that belong nowhere, added to each round of word pairs. */
+  extras?: { perRound: number; pool: readonly TilePair[] };
 }
 
 const INFOPEDIA = "https://www.infopedia.pt/dicionarios/portugues-ingles/";

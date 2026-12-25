@@ -1,3 +1,4 @@
+import { openPacks } from "@/lib/content/bank";
 import { FACTS } from "@/lib/content/facts";
 import { acceptedPhrases, MISSIONS } from "@/lib/content/missions";
 import { TRIVIA } from "@/lib/content/trivia";
@@ -73,6 +74,17 @@ export function isRight(question: Question, value: string): boolean {
 export const pickPairs = (seed: number, count: number) => {
   const seen = new Set<string>();
   return shuffle(SHARED, seededRandom(seed)).map((entry) => entry.item).filter((item) => !seen.has(item.en) && seen.add(item.en)).slice(0, count);
+};
+
+/** Word Pairs draws on the bank as well, so it has far more words to rotate through than the missions alone. */
+export type PairWord = Pick<MissionItem, "phrase" | "en">;
+export const pickWordPairs = (seed: number, count: number, now: Date): PairWord[] => {
+  const words: PairWord[] = [
+    ...SHARED.map(({ item: { phrase, en } }) => ({ phrase, en })),
+    ...openPacks(now).filter((pack) => pack.kind === "words").flatMap((pack) => pack.entries.map(({ left, en }) => ({ phrase: left, en }))),
+  ];
+  const seen = new Set<string>();
+  return shuffle(words, seededRandom(seed)).filter((word) => !seen.has(word.en) && seen.add(word.en)).slice(0, count);
 };
 
 const letters = (text: string) => normalize(text).replaceAll(" ", "");

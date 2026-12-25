@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { BANK } from "@/lib/content/bank";
 import { DOMINO_SETS, decksFor, SENTENCE_CHAINS, type TilePair } from "@/lib/content/tiles";
 import { button, expectNoSidewaysScroll, setUp, spoken, useVoice } from "./helpers";
 
@@ -43,6 +44,7 @@ async function clearMemory(page: Page, pairs: readonly TilePair[], count: number
 }
 
 test("memory cards: words, pictures and a second go at the misses", async ({ page }) => {
+  await page.getByLabel("Deck").selectOption(DECKS[0].id);
   await page.getByLabel("Pairs", { exact: true }).selectOption("4");
   await clearMemory(page, DECKS[0].pairs, 4);
   // A rare lucky deal has no misses to practice, so play another
@@ -116,6 +118,7 @@ test("word pairs saves a mission word missed twice, and offers another try when 
     return offline ? route.abort() : route.continue();
   });
   await page.getByRole("button", { name: /^Word pairs/ }).click();
+  await page.getByLabel("Deck").selectOption(DECKS[0].id);
   const { pairs } = DECKS[0];
   let missed: TilePair | undefined;
   for (let done = false; !done;) {
@@ -152,6 +155,7 @@ test("word pairs saves a mission word missed twice, and offers another try when 
 test("word pairs sprint ends when the clock does", async ({ page }) => {
   await page.clock.install();
   await page.getByRole("button", { name: /^Word pairs/ }).click();
+  await page.getByLabel("Deck").selectOption(DECKS[0].id);
   await page.getByLabel("Pace").selectOption("sprint");
   await expect(page.getByRole("timer")).toBeVisible();
   const left = await tiles(page, "Portuguese").first().innerText();
@@ -194,5 +198,47 @@ test("dominoes: an endless line and a sentence", async ({ page }) => {
   for (const link of chain.links) await holding(page, "Your tiles", link.words).click();
   await expect(page.getByText("You got 90%.")).toBeVisible();
   await expect(page.getByText("Vou ao café, mas passo pelo parque da cidade. Vens comigo?")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
+test("fresh decks move on to new words, and a finished game is remembered", async ({ page }) => {
+  await expect(page.getByLabel("Deck")).toHaveValue("fresh_words");
+  await expect(page.getByText("You're on A1 words and sentences")).toBeVisible();
+  await page.getByRole("button", { name: /^Word pairs/ }).click();
+  const entries = BANK.flatMap((pack) => pack.entries);
+  const words = () => tiles(page, "Portuguese").evaluateAll((nodes) => nodes.map((node) => node.querySelector("span")!.textContent!));
+
+  /** Clears the board, and returns the words that were on it. */
+  async function clear(rightSide: string) {
+    const seen: string[] = [];
+    for (let done = false; !done;) {
+      for (const text of await words()) {
+        seen.push(text);
+        await holding(page, "Portuguese", text).click();
+        await holding(page, rightSide, entries.find((entry) => entry.left === text)!.right).click();
+      }
+      const next = button(page, "Next round");
+      const end = page.getByRole("heading", { name: "All joined" });
+      await expect(next.or(end)).toBeVisible();
+      if (await end.isVisible()) done = true;
+      else await next.click();
+    }
+    return seen;
+  }
+  const saved = page.waitForResponse((response) => response.request().method() === "POST" && (response.request().postData() ?? "").includes("bank:"));
+  const first = await clear("English");
+  expect((await saved).ok()).toBe(true);
+  expect(first).toHaveLength(8);
+  await button(page, "Play again").click();
+  expect((await words()).filter((word) => first.includes(word))).toEqual([]);
+
+  // After a reload the words just learned wait behind the ones not met yet
+  await page.reload();
+  await page.getByRole("button", { name: /^Word pairs/ }).click();
+  expect((await words()).filter((word) => first.includes(word))).toEqual([]);
+
+  await page.getByLabel("Deck").selectOption("fresh_sentences");
+  await expectNoSidewaysScroll(page);
+  await clear("The other half");
   await expectNoSidewaysScroll(page);
 });

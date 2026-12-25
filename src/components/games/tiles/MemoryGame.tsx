@@ -5,7 +5,7 @@ import { Volume2 } from "lucide-react";
 import { VoiceNotice } from "@/components/audio/SpeakButton";
 import { ItemArt } from "@/components/games/ItemArt";
 import { Button } from "@/components/ui/button";
-import type { TileDeck, TilePair } from "@/lib/content/tiles";
+import { FRESH, type TileDeck, type TilePair } from "@/lib/content/tiles";
 import { dealMemory, flipCard, NEW_MEMORY, type MemoryCard, type MemoryFace } from "@/lib/game/tiles";
 import { cn } from "@/lib/utils";
 import { leftSpeech, MissedPairs, PairLine, Result, TILE, useSay } from "./parts";
@@ -45,7 +45,7 @@ export function MemoryGame({ deck, count, face, seed, due, onAgain, onPractice }
 
   if (done) {
     return (
-      <Result title="All matched" miss={null} onAgain={onAgain} extra={missed.length > 0 && (
+      <Result title="All matched" miss={deck.group === FRESH ? { game: "bank", results: pairs.map((pair) => ({ id: pair.id, recall: "seen" })) } : null} onAgain={onAgain} extra={missed.length > 0 && (
         <Button size="lg" variant="outline" onClick={() => onPractice([...missed, ...pairs.filter((pair) => !missed.includes(pair))].slice(0, Math.max(3, missed.length)))}>Practice these as word pairs</Button>
       )}>
         <p>{state.turns} turns for {pairs.length} pairs.</p>
