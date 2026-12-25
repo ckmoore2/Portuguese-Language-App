@@ -18,7 +18,21 @@ export type TileIcon =
   | "Speech" | "Split" | "SquareParking" | "Stethoscope" | "Store" | "Sunrise" | "Tag" | "Target" | "ThermometerSnowflake"
   | "ThermometerSun" | "ThumbsUp" | "Timer" | "Trees" | "TrendingUp" | "Truck" | "Turtle" | "Umbrella" | "UserKey"
   | "UserPlus" | "UserX" | "Vault" | "Waves" | "Wifi" | "WifiOff" | "Wind" | "Wrench" | "Zap";
-export type PictureName = IconName | TileIcon;
+/** Bespoke watercolor illustrations saved in public/images/tiles/ for the Illustrated deck. */
+export const ART_PICTURES = {
+  art_coffee: "/images/tiles/coffee.jpg",
+  art_house: "/images/tiles/house.jpg",
+  art_morning: "/images/tiles/morning.jpg",
+  art_bread: "/images/tiles/bread.jpg",
+  art_sun: "/images/tiles/sun.jpg",
+  art_sea: "/images/tiles/sea.jpg",
+  art_book: "/images/tiles/book.jpg",
+  art_key: "/images/tiles/key.jpg",
+  art_tram: "/images/tiles/tram.jpg",
+  art_garden: "/images/tiles/garden.jpg",
+} as const;
+export type ArtPicture = keyof typeof ART_PICTURES;
+export type PictureName = IconName | TileIcon | ArtPicture;
 
 /**
  * The picture for each word and sentence in the card and tile games, by id. Mission words bring their own.
@@ -47,4 +61,5 @@ export const PICTURES: Readonly<Record<string, PictureName | undefined>> = {
   "friend:puxar": "Magnet", "friend:pasta": "Folder", "friend:constipado": "nose", "friend:livraria": "Store", "friend:biblioteca": "Library", "friend:esquisito": "CircleQuestionMark", "friend:atualmente": "Newspaper", "friend:pretender": "Target", "friend:parentes": "people", "friend:educado": "handshake",
   "loom:na": "Folder", "loom:mas": "Split", "loom:ainda": "Hourglass", "loom:se": "GitFork", "loom:com": "UserPlus", "loom:de": "MapPin", "loom:a": "train", "loom:por": "elevator", "loom:e": "people", "loom:ou": "CalendarRange", "loom:porque": "CloudRain", "loom:que": "ThumbsUp", "loom:tambem": "Hand", "loom:ja": "Check", "loom:num": "Store", "loom:sem": "CandyOff", "loom:para": "Gift", "loom:quando": "PlaneLanding", "loom:me": "HandHelping", "loom:estar": "Speech",
   "loom:informação": "Info", "loom:normalmente": "roundTrip", "loom:realidade": "eye", "loom:possível": "Sparkles", "loom:curioso": "Search", "loom:artista": "Palette", "loom:realismo": "Frame", "loom:criar": "Hammer",
+  "illus:cafe": "art_coffee", "illus:casa": "art_house", "illus:manha": "art_morning", "illus:pao": "art_bread", "illus:sol": "art_sun", "illus:mar": "art_sea", "illus:livro": "art_book", "illus:chave": "art_key", "illus:eletrico": "art_tram", "illus:jardim": "art_garden",
 };

@@ -103,7 +103,7 @@ function Halves({ tile, chain }: { tile: Domino; chain: boolean }) {
     <>
       <span lang={chain ? undefined : "pt-PT"} className={cn(half, chain ? "text-base text-muted-foreground" : "font-semibold")}>{tile.left.pt}</span>
       <span className="sr-only">, then </span>
-      <span aria-hidden className="w-0.5 shrink-0 rounded-full bg-foreground" />
+      <span aria-hidden className="my-1.5 w-[2.5px] shrink-0 rounded-full bg-[#1a1a1a]" />
       <span lang="pt-PT" className={cn(half, "font-semibold")}>{tile.right.pt}</span>
     </>
   );

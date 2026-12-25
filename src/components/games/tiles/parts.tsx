@@ -10,8 +10,8 @@ import type { TilePair } from "@/lib/content/tiles";
 /** What every card and tile shares: thick enough to look solid, and it lifts a little under the pointer. */
 export const TILE = "relative min-w-0 rounded-xl shadow-md leading-tight hyphens-auto wrap-anywhere motion-safe:transition-transform motion-safe:not-aria-disabled:hover:-translate-y-0.5";
 
-/** A domino: two halves side by side, split down the middle. */
-export const DOMINO = "grid min-h-16 grid-cols-[1fr_auto_1fr] items-stretch rounded-xl border-2 border-b-[5px] border-input bg-white py-2 text-lg leading-tight text-foreground shadow-md wrap-anywhere";
+/** A domino: glossy white raised ivory tile split cleanly down the middle by a dark bar. */
+export const DOMINO = "grid min-h-16 grid-cols-[1fr_auto_1fr] items-stretch rounded-xl border border-white bg-gradient-to-b from-white via-[#fcfcfa] to-[#f1efe9] py-2 text-lg leading-tight text-[#1a1a1a] shadow-[0_5px_0_#d6d3cb,0_10px_18px_rgba(18,33,29,0.16)] wrap-anywhere";
 
 /** Reads a line aloud, and remembers whether the device could. */
 export function useSay() {

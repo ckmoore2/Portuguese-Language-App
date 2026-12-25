@@ -298,3 +298,29 @@ test("long words stay inside their cards and tiles on small screens", async ({ p
     }
   }
 });
+
+test("illustrated deck shows watercolor artwork on cards and English ceramic tiles only", async ({ page }) => {
+  await page.getByLabel("Deck").selectOption("illustrated");
+  await page.getByRole("button", { name: /^Word pairs/ }).click();
+  const imgs = (side: string) => tiles(page, side).evaluateAll((nodes) => nodes.map((node) => {
+    const img = node.querySelector("img");
+    return img ? { src: img.getAttribute("src"), ok: img.complete && img.naturalWidth > 0 } : null;
+  }));
+  const english = await imgs("English");
+  const portuguese = await imgs("Portuguese");
+  expect(english.every((entry) => entry && entry.src?.startsWith("/images/tiles/") && entry.ok)).toBe(true);
+  expect(portuguese.every((entry) => entry === null)).toBe(true);
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("button", { name: /^Memory/ }).click();
+  await page.getByRole("button", { name: "Card 1, face down" }).click();
+  const cardImg = page.getByRole("region", { name: "Memory" }).locator("img").first();
+  await expect(cardImg).toBeVisible();
+  await expect.poll(() => cardImg.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("button", { name: /^Dominoes/ }).click();
+  await page.getByLabel("Pattern").selectOption("everyday_nouns");
+  await expect(page.getByText("0 of 8 joined.")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});

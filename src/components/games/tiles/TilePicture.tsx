@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { ItemArt } from "@/components/games/ItemArt";
-import type { PictureName, TileIcon } from "@/lib/content/pictures";
+import { ART_PICTURES, type ArtPicture, type PictureName, type TileIcon } from "@/lib/content/pictures";
 
 const INK = "#12211d", WATER = "#8fb3dc", WOOD = "#d79a45", METAL = "#dfe5e8", RED = "#c8452f";
 
@@ -59,10 +59,23 @@ const LINE: Partial<Record<TileIcon, LucideIcon>> = {
 
 /** The picture on a card or tile. The word is always beside it, so it's hidden from screen readers. */
 export function TilePicture({ name, size = 56 }: { name: PictureName; size?: number }) {
+  if (name in ART_PICTURES) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={ART_PICTURES[name as ArtPicture]}
+        alt=""
+        width={size}
+        height={size}
+        className="aspect-square max-w-full shrink-0 rounded-md object-contain mix-blend-multiply"
+        aria-hidden
+      />
+    );
+  }
   const drawn = DRAWN[name as TileIcon];
   if (drawn) {
     return <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="shrink-0" aria-hidden>{drawn}</svg>;
   }
   const Icon = LINE[name as TileIcon];
-  return Icon ? <Icon size={size * 0.85} strokeWidth={1.6} color={INK} className="shrink-0" aria-hidden /> : <ItemArt icon={name as Exclude<PictureName, TileIcon>} size={size} />;
+  return Icon ? <Icon size={size * 0.85} strokeWidth={1.6} color={INK} className="shrink-0" aria-hidden /> : <ItemArt icon={name as Exclude<PictureName, TileIcon | ArtPicture>} size={size} />;
 }

@@ -18,6 +18,16 @@ These results never count toward "kept" words or the progress page, because pick
 5. Run `npm test`. It checks for Brazilian forms, repeated words, unclear pairs, sizes and dates.
 6. Ask a native speaker from Portugal to read it.
 
+## Generate card, tile, and domino items together
+
+Use `src/lib/content/tile-factory.ts` when adding a new deck or pattern so Memory cards, Word Pairs tiles, Domino ends/sets, and Sentence Chain links stay in sync from one list:
+
+- `createGameItem(input, { idPrefix, pictureMap })` — builds one `TilePair`, optional `DominoEnd` (auto-stripping leading `o`/`a`/`os`/`as` to infer `m`/`f`/`mp`/`fp`), and optional `BankEntry`.
+- `createPhraseItem(input, { idPrefix, pictureMap })` — builds one two-part `TilePair` and optional `ChainLink` for sentence-building dominoes.
+- `createGameBatch(input, pictureMap)` — builds a full `TileDeck`, optional `DominoSet`, picture map, and validation `issues` (Brazilian forms, duplicates, missing icons/clues, bad dictionary URLs, and short domino fits).
+
+See `ILLUSTRATED_BATCH` in `src/lib/content/tiles.ts` for a live example.
+
 ## Rules
 - Don't change or reuse an entry's id once its pack is out. Review dates are stored under it.
 - To retire an entry, delete it. Old review dates for it are ignored.
