@@ -47,13 +47,13 @@ export default async function GamesPage() {
         <details className="max-w-prose">
           <summary className="min-h-11 cursor-pointer py-2 font-semibold underline underline-offset-4">How the decks work</summary>
           <div className="space-y-3">
-            <p>Fresh decks change every time you play. In Word pairs, a word you miss comes back tomorrow, and one you know waits longer. As more of them stick, harder words and trickier boards open up. The sprint is just for fun and isn&apos;t saved.</p>
+            <p>Fresh decks shuffle each time you play. New packs open on Mondays in Lisbon. Choose Fresh words or Fresh sentences under Dominoes to practise full translations. In Word pairs, a word you miss comes back tomorrow, and one you know waits longer. As more of them stick, harder words and trickier boards open up. The sprint is just for fun and isn&apos;t saved.</p>
             <p>The bank holds {count("words")} words and {count("sentences")} sentences so far.</p>
             <p>In the other decks, mission words that are due for review come up first. In Word pairs without the clock, a mission word you miss twice comes back tomorrow if you&apos;ve already met it.</p>
           </div>
         </details>
       </header>
-      <TileGames decks={[...fresh, ...decksFor(learner.selectedRegion)]} due={[...due, ...cards.filter((card) => card.dueAt <= now).map((card) => card.itemId)]} seed={seed} serverVoice={hasServerVoice()} startDomino={dominoOfTheDay([...DOMINO_SETS, ...SENTENCE_CHAINS], learner.cefrLevel, now)} />
+      <TileGames storageKey={`tiles:v1:${learner.id}`} decks={[...fresh, ...decksFor(learner.selectedRegion)]} due={[...due, ...cards.filter((card) => card.dueAt <= now).map((card) => card.itemId)]} seed={seed} serverVoice={hasServerVoice()} startDomino={dominoOfTheDay([...DOMINO_SETS, ...SENTENCE_CHAINS], learner.cefrLevel, now)} />
     </div>
   );
 }

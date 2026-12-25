@@ -33,3 +33,11 @@ See `ILLUSTRATED_BATCH` in `src/lib/content/tiles.ts` for a live example.
 - To retire an entry, delete it. Old review dates for it are ignored.
 - Nothing joins the bank automatically. AI can draft a pack, but a person reads it before it ships.
 - Write packs ahead, so there's always one with a future date.
+
+## Weekly release and artwork review
+
+Prepare both kinds of pack on Friday for the following Monday in Lisbon. Keep existing schedules and stable IDs. Open the Games page again to load a newly released pack. Fresh words and Fresh sentences also appear in the Dominoes pattern menu, using the complete spoken Portuguese and English gloss. Grammar patterns keep their own rules. Missions shuffle their own region-specific items at the start of each play, with weak items first.
+
+For each changed meaning, check the illustration in both languages. Use a distinct picture per item within each kind. Register new watercolor sheets in `src/lib/content/watercolors.ts` in row order. Use nine equal cells on a square white sheet, at least 300 pixels per cell, with a clear gap around every object. For abstract phrases choose a meaningful symbol.
+
+Run `npm test` and inspect the artwork and label snapshot diff. Compare new examples with the supplied card, ceramic and domino references. Check meaning, colors, clarity, crop, accents and legibility at phone and desktop sizes. After reviewing intentional changes only, run `npm test -- tests/game-art.test.ts -u` and review the diff again. Run `npm run test:e2e -- e2e/games.spec.ts` with the dev server stopped. The weekly CI run tests the default branch. Image metrics and checksums detect changes but cannot judge whether an illustration teaches the correct meaning.

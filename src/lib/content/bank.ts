@@ -167,6 +167,16 @@ export const BANK: readonly BankPack[] = [
     ["gaveta", "a gaveta", "the drawer", "It slides out, and socks go in it."],
     ["tapete", "o tapete", "the rug", "Think of “tapestry”, but this one is on the floor."],
   ]),
+  sentences({ id: "at_home", title: "At home", level: "A1", from: "2026-12-28" }, [
+    ["s_mesa", "O almoço está", "na mesa.", "Lunch is on the table."],
+    ["s_cadeira", "Posso usar", "esta cadeira?", "May I use this chair?"],
+    ["s_cama", "Faço a cama", "todas as manhãs.", "I make the bed every morning."],
+    ["s_janela", "Podes abrir", "a janela?", "Can you open the window?"],
+    ["s_porta", "Fecha a porta", "ao sair.", "Close the door when you leave."],
+    ["s_parede", "O quadro está", "na parede.", "The painting is on the wall."],
+    ["s_espelho", "Vejo-me", "ao espelho.", "I see myself in the mirror."],
+    ["s_gaveta", "Guardo as meias", "na gaveta.", "I keep my socks in the drawer."],
+  ]),
   words({ id: "phone", title: "Phone and internet", level: "A2", from: "2027-01-04" }, [
     ["carregador", "o carregador", "the charger", "You need it when the battery is low."],
     ["palavra_passe", "a palavra-passe", "the password", "Palavra means word."],

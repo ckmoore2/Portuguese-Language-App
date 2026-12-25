@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { TileResult } from "@/app/actions";
 import { VoiceNotice } from "@/components/audio/SpeakButton";
 import { percent } from "@/components/SkillScores";
@@ -96,11 +96,13 @@ export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
         return (
           <li key={pair.id} className="flex">
             <button type="button" aria-pressed={chosen} aria-disabled={matched || undefined} onClick={() => choose(side, pair.id)}
-              className={cn(TILE, "flex w-full flex-col items-center justify-center gap-2 border-4 border-b-[7px] bg-ivory p-2 text-center sm:text-lg", deck.showEnglish ? "min-h-28" : "aspect-[3/4]",
+              className={cn(TILE, portuguese ? "porcelain gold" : "porcelain jade", "flex w-full flex-col items-center justify-center gap-2 border-4 border-b-[7px] bg-ivory p-2 text-center sm:text-lg", deck.showEnglish ? "min-h-28" : "aspect-[3/4]",
                 portuguese ? "border-amber-rim px-1.5 py-6 text-spade sm:px-4" : "border-jade px-2 py-6 text-jade", chosen && "border-foreground bg-sun/30 ring-4 ring-sun focus-visible:outline-offset-4", matched && "opacity-60 shadow-none", last && !last.fits && last[side] === pair.id && "border-dashed border-brick ring-4 ring-brick focus-visible:outline-offset-4")}>
-              {portuguese ? <Corners tone="azulejo" /> : <><Corners tone="botanical" />{pair.icon && <TilePicture name={pair.icon} size={pair.icon.startsWith("art_") ? 64 : 52} />}</>}
+              <span style={{ "--word-scale": pair[side].length <= 4 ? "25cqw" : "20cqw" } as CSSProperties} className={cn("inscription", (pair[side].length > (portuguese ? 5 : 6) || deck.showEnglish) && "long")}>
+              {(!portuguese || (deck.showEnglish && side === "left")) && pair.icon && <TilePicture localImage={pair.localImage} name={pair.icon} size={64} />}
               <span lang={side === "left" ? "pt-PT" : deck.rightLang} className={cn("font-bold", portuguese && "font-serif tracking-tight sm:text-xl")}>{pair[side]}</span>
               {side === "left" && deck.showEnglish && <span className="block text-base text-muted-foreground">{pair.en}</span>}
+              </span>
               {matched && <span className="sr-only">, matched</span>}
             </button>
           </li>
@@ -126,20 +128,6 @@ export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
       <VoiceNotice outcome={outcome} />
     </section>
   );
-}
-
-/** Corner scrollwork matching the ceramic tile references: blue/gold azulejo for Portuguese, sage botanical for English. */
-function Corners({ tone }: { tone: "azulejo" | "botanical" }) {
-  const accent = tone === "azulejo" ? "text-gold-accent" : "text-jade/55";
-  const line = tone === "azulejo" ? "text-spade" : "text-jade/70";
-  return ["top-1.5 left-1.5", "top-1.5 right-1.5 rotate-90", "right-1.5 bottom-1.5 rotate-180", "bottom-1.5 left-1.5 -rotate-90"].map((place) => (
-    <svg key={place} viewBox="0 0 20 20" width="18" height="18" fill="none" strokeWidth="1.5" className={cn("pointer-events-none absolute opacity-85", place)} aria-hidden>
-      <path d="M1 18V2a1 1 0 0 1 1-1h16" stroke="currentColor" className={line} />
-      <path d="M4.5 13C4.5 8 8 4.5 13 4.5" stroke="currentColor" className={accent} />
-      <circle cx="6.5" cy="6.5" r="2" fill="currentColor" className={tone === "azulejo" ? "text-spade/80" : "text-amber-rim/70"} />
-      <path d="M4 11c2-.5 3.5-2 4-4" stroke="currentColor" className={accent} />
-    </svg>
-  ));
 }
 
 function Miss({ pair, rightLang, showAnswer }: { pair: TileDeck["pairs"][number]; rightLang: TileDeck["rightLang"]; showAnswer: boolean }) {

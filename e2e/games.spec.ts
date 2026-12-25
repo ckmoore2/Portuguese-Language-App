@@ -87,7 +87,7 @@ test("word pairs: a clue, then the answer, then the whole deck", async ({ page }
   const deck = deckNamed("opposites");
   await page.getByRole("button", { name: /^Word pairs/ }).click();
   await page.getByLabel("Deck").selectOption(deck.id);
-  const lefts = () => tiles(page, "Portuguese").evaluateAll((nodes) => nodes.map((node) => node.querySelector("span")!.textContent!));
+  const lefts = () => tiles(page, "Portuguese").evaluateAll((nodes) => nodes.map((node) => node.querySelector("span[lang]")!.textContent!));
 
   const [first, second] = (await lefts()).map((text) => deck.pairs.find((pair) => pair.left === text)!);
   for (const reply of [`Not quite. ${first.clue}`, `Not quite. ${first.left} goes with ${first.right}.`]) {
@@ -126,7 +126,7 @@ test("word pairs saves a mission word missed twice, and offers another try when 
   let missed: TilePair | undefined;
   for (let done = false; !done;) {
     const left = tiles(page, "Portuguese");
-    const words = await left.evaluateAll((nodes) => nodes.map((node) => node.querySelector("span")!.textContent!));
+    const words = await left.evaluateAll((nodes) => nodes.map((node) => node.querySelector("span[lang]")!.textContent!));
     const [first, second] = words.map((text) => pairs.find((pair) => pair.left === text)!);
     if (!missed) {
       missed = first;
@@ -181,7 +181,7 @@ test("dominoes: an endless line and a sentence", async ({ page }) => {
     await expect(page.getByText(`${step} of 8 joined.`)).toBeVisible();
     const open = await question.locator("strong").innerText();
     const { fit } = set.openings.find((end) => end.pt === open)!;
-    const texts = await hand.evaluateAll((nodes) => nodes.map((node) => node.querySelector("span")!.textContent!));
+    const texts = await hand.evaluateAll((nodes) => nodes.map((node) => node.querySelector("span[lang]")!.textContent!));
     const fits = texts.map((text) => set.endings.find((end) => end.pt === text)!.fit === fit);
     if (step === 0) {
       await hand.nth(fits.indexOf(false)).click();
@@ -209,7 +209,7 @@ test("fresh decks move on to new words, and a finished game is remembered", asyn
   await expect(page.getByText("You're on A1 words and sentences")).toBeVisible();
   await page.getByRole("button", { name: /^Word pairs/ }).click();
   const entries = BANK.flatMap((pack) => pack.entries);
-  const words = () => tiles(page, "Portuguese").evaluateAll((nodes) => nodes.map((node) => node.querySelector("span")!.textContent!));
+  const words = () => tiles(page, "Portuguese").evaluateAll((nodes) => nodes.map((node) => node.querySelector("span[lang]")!.textContent!));
 
   /** Clears the board, and returns the words that were on it. */
   async function clear(rightSide: string) {
@@ -267,7 +267,7 @@ test("both cards of a pair show one picture, and only English tiles have one in 
     expect(one.picture).toBe(two.picture);
   }
   await page.getByRole("button", { name: /^Word pairs/ }).click();
-  const drawings = (side: string) => tiles(page, side).evaluateAll((nodes) => nodes.map((node) => node.querySelectorAll(":scope > svg:not(.absolute)").length));
+  const drawings = (side: string) => tiles(page, side).evaluateAll((nodes) => nodes.map((node) => node.querySelectorAll(".inscription > :is(svg:not(.absolute), .watercolor, img)").length));
   expect((await drawings("English")).every((n) => n === 1)).toBe(true);
   expect((await drawings("Portuguese")).every((n) => n === 0)).toBe(true);
 });
@@ -276,7 +276,7 @@ test("long words stay inside their cards and tiles on small screens", async ({ p
   const spills = () => page.getByRole("region", { name: /^(Memory|Word pairs)$/ }).getByRole("listitem").getByRole("button").evaluateAll((nodes) => nodes
     .filter((node) => {
       const box = node.getBoundingClientRect();
-      return [...node.querySelectorAll("strong, span, svg, img")].some((part) => {
+      return [...node.querySelectorAll("strong, span, svg, img:not(.watercolor > img)")].some((part) => {
         const inner = part.getBoundingClientRect();
         return !part.classList.contains("sr-only") && (inner.top < box.top || inner.bottom > box.bottom || inner.left < box.left || inner.right > box.right);
       });
@@ -323,4 +323,42 @@ test("illustrated deck shows watercolor artwork on cards and English ceramic til
   await page.getByLabel("Pattern").selectOption("everyday_nouns");
   await expect(page.getByText("0 of 8 joined.")).toBeVisible();
   await expectNoSidewaysScroll(page);
+});
+
+test("personal phrases persist and populate the three game formats", async ({ page }) => {
+  await page.getByText(/Add words or phrases/).click();
+  await page.getByRole("textbox", { name: "Portuguese" }).fill("Bom dia");
+  await page.getByRole("textbox", { name: "English" }).fill("Good morning");
+  await page.getByRole("button", { name: "Add to games" }).click();
+  await expect(page.getByLabel("Deck", { exact: true })).toHaveValue("personal");
+  await page.getByRole("button", { name: /^Word pairs/ }).click();
+  await expect(tiles(page, "Portuguese").filter({ hasText: "Bom dia" })).toHaveCount(1);
+  await expect(tiles(page, "English").filter({ hasText: "Good morning" })).toHaveCount(1);
+  await page.getByRole("button", { name: /^Dominoes/ }).click();
+  await expect(page.getByRole("region", { name: "Translation dominoes" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/My collection \(1\)/)).toBeVisible();
+});
+
+test("fresh dominoes show the picture and full translation for each bank item", async ({ page }) => {
+  await page.getByRole("button", { name: /^Dominoes/ }).click();
+  const board = page.getByRole("region", { name: "Translation dominoes" });
+  for (const kind of ["words", "sentences"] as const) {
+    await page.getByLabel("Pattern").selectOption("fresh_" + kind);
+    const entries = BANK.filter(pack => pack.kind === kind).flatMap(pack => pack.entries);
+    for (let step = 0; step < 8; step++) {
+      const english = await board.locator(".translation-piece").first().locator("span").first().innerText();
+      const entry = entries.find(item => item.en === english)!;
+      const image = board.locator("[data-picture]").first();
+      await expect(image).toHaveAttribute("data-picture", entry.icon!);
+      await expect(image.locator("svg, img")).toBeVisible();
+      await expect.poll(() => image.evaluate(node => {
+        const img = node.querySelector("img");
+        return !img || (img.complete && img.naturalWidth > 0);
+      })).toBe(true);
+      await expectNoSidewaysScroll(page);
+      await board.getByRole("button", { name: entry.spoken, exact: true }).click();
+      await expect(board.getByRole("status")).toContainText((step+1) + " of 8 joined");
+    }
+  }
 });

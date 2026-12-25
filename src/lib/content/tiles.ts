@@ -419,6 +419,8 @@ export interface TilePair {
   clue?: string;
   /** Shown on both memory cards, and on the English tile in word pairs. */
   icon?: PictureName;
+  /** Browser-only illustration for personal vocabulary. */
+  localImage?: string;
   /** The dictionary page that was read to confirm the meaning or the opposite. Left out when nobody has checked. */
   checkedAt?: string;
 }

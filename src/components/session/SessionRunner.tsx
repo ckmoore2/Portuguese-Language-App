@@ -24,7 +24,7 @@ import { BreakView, FactView, LessonView, ReviewView, StoryView } from "./blocks
 
 interface Props {
   /** Fixed when the page loads. Finishing a game must not rebuild the plan under the learner. */
-  plan: { step: number; blocks: Block[]; reviewItems: MissionItem[]; tutorAvailable: boolean };
+  plan: { seed: number; step: number; blocks: Block[]; reviewItems: MissionItem[]; tutorAvailable: boolean };
   region: Region;
   scaffolding: number;
   weakItemIds: string[];
@@ -76,7 +76,7 @@ export function SessionRunner({ plan: initialPlan, region, scaffolding: initialS
   const exitItems = exitCheckIds(rounds).map(findItem).filter((item): item is MissionItem => Boolean(item));
   const upcoming = plan.blocks[index + 1];
   const doneLabel = upcoming ? `Next: ${blockLabel(upcoming)}` : "Finish session";
-  const game = { region, scaffolding, weakItemIds, seed: plan.step * 101 + index, doneLabel, onDone: (played: CompletedRound[]) => { setRounds((all) => [...all, ...played]); next(); } };
+  const game = { region, scaffolding, weakItemIds, seed: plan.seed + index, doneLabel, onDone: (played: CompletedRound[]) => { setRounds((all) => [...all, ...played]); next(); } };
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_15rem]">

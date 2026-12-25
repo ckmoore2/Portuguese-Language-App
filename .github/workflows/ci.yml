@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Verify artwork and upcoming content each Friday before Monday in Lisbon.
+  schedule:
+    - cron: "30 20 * * 5"
   workflow_dispatch:
 
 # The checks only read the code, so the token can't change anything.
