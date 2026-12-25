@@ -1,7 +1,7 @@
 import type { CefrLevel, Region } from "@/lib/domain";
-import type { IconName } from "@/lib/game/types";
 import { FALSE_FRIENDS, LOOM_CARDS } from "./loom";
 import { itemsForRegion, MISSIONS } from "./missions";
+import { PICTURES, type PictureName } from "./pictures";
 
 /**
  * The solo card and tile games. A deck, a domino set or a sentence chain is data: add one here and the games pick it up.
@@ -381,7 +381,8 @@ export interface TilePair {
   spoken: string;
   /** Shown after a first miss. */
   clue?: string;
-  icon?: IconName;
+  /** Shown on both memory cards, and on the English tile in word pairs. */
+  icon?: PictureName;
   /** The dictionary page that was read to confirm the meaning or the opposite. Left out when nobody has checked. */
   checkedAt?: string;
 }
@@ -397,8 +398,6 @@ export interface TileDeck {
   rightLang: "pt-PT" | "en";
   /** Shows the English with the left tile from the start, where the halves alone could join in more than one way. */
   showEnglish?: boolean;
-  /** Every pair has its own picture. */
-  pictures?: boolean;
   pairs: readonly TilePair[];
   /** Fresh decks only: what each new game deals, in order. `pairs` is the first of them. */
   deals?: ReadonlyArray<readonly TilePair[]>;
@@ -508,10 +507,9 @@ export function decksFor(region: Region): TileDeck[] {
     title: mission.title,
     goal: "Match the Portuguese from this mission to its meaning.",
     rightLang: "en",
-    pictures: true,
     pairs: itemsForRegion(mission, region).map(({ id, phrase, en, spoken, note, icon }) => ({ id, left: phrase, right: en, en, spoken: spoken ?? phrase, clue: note, icon })),
   }));
-  return [...missions, ...WORD_DECKS];
+  return [...missions, ...WORD_DECKS.map((deck) => ({ ...deck, pairs: deck.pairs.map((pair) => ({ ...pair, icon: PICTURES[pair.id] })) }))];
 }
 
 export const findDominoSet = (id: string): DominoSet | undefined => DOMINO_SETS.find((set) => set.id === id);

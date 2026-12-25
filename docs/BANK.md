@@ -13,9 +13,10 @@ These results never count toward "kept" words or the progress page, because pick
 ## Add a pack
 1. Add `words(...)` or `sentences(...)` to `BANK`, with an id, title, level, `from` date and at least eight entries.
 2. Look up each word in [Infopédia](https://www.infopedia.pt/) and [Priberam](https://dicionario.priberam.org/), by hand. Put the page you read last in the entry. Leave it out if you didn't check, and never guess one.
-3. For sentences, make sure each first half and its English lead to one second half only.
-4. Run `npm test`. It checks for Brazilian forms, repeated words, unclear pairs, sizes and dates.
-5. Ask a native speaker from Portugal to read it.
+3. Give each entry a picture in `src/lib/content/pictures.ts`. No two words can share one, and no two sentences. `npm test` tells you what's missing.
+4. For sentences, make sure each first half and its English lead to one second half only.
+5. Run `npm test`. It checks for Brazilian forms, repeated words, unclear pairs, sizes and dates.
+6. Ask a native speaker from Portugal to read it.
 
 ## Rules
 - Don't change or reuse an entry's id once its pack is out. Review dates are stored under it.

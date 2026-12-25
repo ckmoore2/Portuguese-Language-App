@@ -20,7 +20,8 @@ describe("tile content", () => {
       for (const deck of decks) {
         expect(deck.pairs.length, deck.id).toBeGreaterThanOrEqual(Math.max(...MEMORY_SIZES));
         for (const side of ["id", "left", "right"] as const) expect(unique(deck.pairs.map((pair) => pair[side])), `${deck.id} ${side}`).toBe(true);
-        if (deck.pictures) expect(new Set(deck.pairs.map((pair) => pair.icon)).size, deck.id).toBe(deck.pairs.length);
+        expect(deck.pairs.filter((pair) => !pair.icon).map((pair) => pair.id), deck.id).toEqual([]);
+        expect(new Set(deck.pairs.map((pair) => pair.icon)).size, deck.id).toBe(deck.pairs.length);
       }
     }
   });

@@ -10,6 +10,7 @@ import { accuracy } from "@/lib/game/engine";
 import { buildPairRounds, forgotten, NEW_PAIRS, pairScores, pickTile } from "@/lib/game/tiles";
 import { cn } from "@/lib/utils";
 import { leftSpeech, MissedPairs, PairLine, Result, TILE, useSay } from "./parts";
+import { TilePicture } from "./TilePicture";
 
 export const SPRINT_SECONDS = 60;
 
@@ -81,16 +82,24 @@ export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
   }
 
   const { last, picked } = state;
-  const column = (side: "left" | "right") => (
-    <ul role="group" aria-label={side === "left" ? "Portuguese" : deck.rightLang === "en" ? "English" : "The other half"} className="space-y-2">
+  const spare = right.length - left.length;
+  const partner = deck.rightLang === "en" ? "English" : "The other half";
+  const column = (side: "left" | "right") => {
+    const portuguese = side === "left" || deck.rightLang === "pt-PT";
+    return (
+    <div className="space-y-2">
+    <h3 aria-hidden>{side === "left" ? "Portuguese" : partner}</h3>
+    <ul role="group" aria-label={side === "left" ? "Portuguese" : partner} className={cn("grid gap-3", deck.showEnglish ? "grid-cols-2" : "grid-cols-3")}>
       {(side === "left" ? left : right).map((pair) => {
         const matched = state.matched.includes(pair.id);
         const chosen = picked?.side === side && picked.id === pair.id;
         return (
-          <li key={pair.id}>
+          <li key={pair.id} className="flex">
             <button type="button" aria-pressed={chosen} aria-disabled={matched || undefined} onClick={() => choose(side, pair.id)}
-              className={cn(TILE, "w-full text-left", chosen && "border-sun bg-sun/25", matched && "border-kiosk bg-secondary opacity-60 hover:border-kiosk", last && !last.fits && last[side] === pair.id && "border-brick")}>
-              <span lang={side === "left" ? "pt-PT" : deck.rightLang} className="font-semibold">{pair[side]}</span>
+              className={cn(TILE, "flex w-full flex-col items-center justify-center gap-2 border-2 border-r-4 border-b-[6px] bg-ivory p-2 text-center sm:text-lg", deck.showEnglish ? "min-h-28" : "aspect-[3/4]",
+                portuguese ? "border-amber-rim px-1.5 py-6 text-spade sm:px-4" : "border-jade text-jade", chosen && "border-foreground bg-sun/30 ring-4 ring-sun focus-visible:outline-offset-4", matched && "opacity-60 shadow-none", last && !last.fits && last[side] === pair.id && "border-dashed border-brick ring-4 ring-brick focus-visible:outline-offset-4")}>
+              {portuguese ? <Corners /> : pair.icon && <TilePicture name={pair.icon} size={52} />}
+              <span lang={side === "left" ? "pt-PT" : deck.rightLang} className="font-bold">{pair[side]}</span>
               {side === "left" && deck.showEnglish && <span className="block text-base text-muted-foreground">{pair.en}</span>}
               {matched && <span className="sr-only">, matched</span>}
             </button>
@@ -98,23 +107,34 @@ export function PairsGame({ deck, seed, due, sprint, onAgain }: Props) {
         );
       })}
     </ul>
-  );
+    </div>
+    );
+  };
   return (
     <section className="space-y-5" aria-label="Word pairs">
       <p ref={top} tabIndex={-1} className="flex flex-wrap justify-between gap-x-6 outline-none">
         <span>{sprint ? `${joined} joined` : `Round ${round + 1} of ${rounds.length}`}</span>
         {sprint && <Clock onEnd={() => setTimeUp(true)} />}
       </p>
-      <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">{column("left")}{column("right")}</div>
+      <div className="grid items-start gap-6 md:grid-cols-2">{column("left")}{column("right")}</div>
       <div aria-live="polite" className="min-h-20 space-y-3">
         {last?.fits && <PairLine pair={find(last.left)}>{!sprint && find(last.left).clue && <p className="max-w-prose text-muted-foreground">{find(last.left).clue}</p>}</PairLine>}
         {last && !last.fits && <Miss pair={find(last.left)} rightLang={deck.rightLang} showAnswer={state.misses[last.left] > 1} />}
-        {!last && <p className="text-muted-foreground">{picked ? "Now pick the tile that goes with it." : `Pick a tile from either side.${right.length > left.length ? ` ${right.length - left.length === 1 ? "One tile on the right doesn't" : `${right.length - left.length} tiles on the right don't`} belong.` : ""}`}</p>}
+        {!last && <p className="text-muted-foreground">{picked ? "Now pick the tile that goes with it." : `Pick any tile to start.${spare > 0 ? ` ${spare} of the tiles under “${partner}” ${spare === 1 ? "doesn't" : "don't"} belong.` : ""}`}</p>}
       </div>
       {cleared && <Button ref={next} size="lg" onClick={() => { setRound(round + 1); setState({ ...state, last: null }); }}>Next round</Button>}
       <VoiceNotice outcome={outcome} />
     </section>
   );
+}
+
+/** A small tile-painter's flourish in each corner of a Portuguese tile. */
+function Corners() {
+  return ["top-1.5 left-1.5", "top-1.5 right-1.5 rotate-90", "right-1.5 bottom-1.5 rotate-180", "bottom-1.5 left-1.5 -rotate-90"].map((place) => (
+    <svg key={place} viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.500" className={cn("absolute opacity-70", place)} aria-hidden>
+      <path d="M1 15V1h14M4.500 11V4.500H11" /><circle cx="8.500" cy="8.500" r="1.500" fill="currentColor" stroke="none" />
+    </svg>
+  ));
 }
 
 function Miss({ pair, rightLang, showAnswer }: { pair: TileDeck["pairs"][number]; rightLang: TileDeck["rightLang"]; showAnswer: boolean }) {

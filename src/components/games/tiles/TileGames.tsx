@@ -12,17 +12,17 @@ import { PairsGame, SPRINT_SECONDS } from "./PairsGame";
 
 const GAMES: Record<TileGame, { title: string; how: string }> = {
   memory: { title: "Memory", how: "Turn over two cards at a time and find the ones that belong together." },
-  pairs: { title: "Word pairs", how: "Everything is face up. Join each tile on the left to one on the right." },
+  pairs: { title: "Word pairs", how: "Everything is face up. Join each Portuguese tile to the one that goes with it." },
   dominoes: { title: "Dominoes", how: "Lay tiles end to end so each join is correct Portuguese." },
 };
-const FACES: Record<MemoryFace, string> = { words: "Words", pictures: "Pictures", sound: "Sound" };
+const FACES: Record<MemoryFace, string> = { pictures: "Pictures and words", words: "Words only", sound: "Sound" };
 
 export function TileGames({ decks, due, seed, serverVoice, startDomino }: { decks: readonly TileDeck[]; due: readonly string[]; seed: number; serverVoice: boolean; startDomino: string }) {
   const [game, setGame] = useState<TileGame>("memory");
   const [deckId, setDeckId] = useState(decks[0].id);
   const [dominoId, setDominoId] = useState(startDomino);
   const [size, setSize] = useState<number>(6);
-  const [wanted, setWanted] = useState<MemoryFace>("words");
+  const [wanted, setWanted] = useState<MemoryFace>("pictures");
   const [sprint, setSprint] = useState(false);
   const [deal, setDeal] = useState(0);
   /** How many new boards were asked for. Fresh decks move on to their next words each time. */
@@ -35,8 +35,8 @@ export function TileGames({ decks, due, seed, serverVoice, startDomino }: { deck
   const chosen = decks.find((entry) => entry.id === deckId) ?? decks[0];
   const deck = chosen.deals ? { ...chosen, pairs: chosen.deals[turn % chosen.deals.length] } : chosen;
   const domino = [...DOMINO_SETS, ...SENTENCE_CHAINS].find((entry) => entry.id === dominoId) ?? DOMINO_SETS[0];
-  const faces = (Object.keys(FACES) as MemoryFace[]).filter((face) => (face === "pictures" ? deck.pictures : face === "sound" ? canHear : true));
-  const face = faces.includes(wanted) ? wanted : "words";
+  const faces = (Object.keys(FACES) as MemoryFace[]).filter((face) => face !== "sound" || canHear);
+  const face = faces.includes(wanted) ? wanted : "pictures";
 
   /** Any change deals again, so a half-played board never carries over. */
   function change(apply: () => void) {

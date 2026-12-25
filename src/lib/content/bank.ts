@@ -1,3 +1,4 @@
+import { PICTURES } from "./pictures";
 import type { TilePair } from "./tiles";
 
 /**
@@ -38,14 +39,14 @@ const words = (pack: PackInfo, list: readonly Word[]): BankPack => ({
   ...pack,
   kind: "words",
   entries: list.map(([id, pt, en, clue, checkedAt]) => ({
-    id: `${BANK_PREFIX}${id}`, kind: "words", level: pack.level, left: pt, right: en, en, spoken: pt, clue, ...(checkedAt && { checkedAt }),
+    id: `${BANK_PREFIX}${id}`, kind: "words", level: pack.level, left: pt, right: en, en, spoken: pt, clue, icon: PICTURES[BANK_PREFIX + id], ...(checkedAt && { checkedAt }),
   })),
 });
 const sentences = (pack: PackInfo, list: readonly Sentence[]): BankPack => ({
   ...pack,
   kind: "sentences",
   entries: list.map(([id, left, right, en]) => ({
-    id: `${BANK_PREFIX}${id}`, kind: "sentences", level: pack.level, left, right, en, spoken: `${left} ${right}`, clue: `The whole sentence means “${en}”`,
+    id: `${BANK_PREFIX}${id}`, kind: "sentences", level: pack.level, left, right, en, spoken: `${left} ${right}`, clue: `The whole sentence means “${en}”`, icon: PICTURES[BANK_PREFIX + id],
   })),
 });
 

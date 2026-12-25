@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { speak, type SpeakOutcome } from "@/lib/audio/client/speaker";
 import type { TilePair } from "@/lib/content/tiles";
 
-export const TILE = "min-h-14 min-w-0 border-2 bg-card px-3 py-2 text-lg leading-tight wrap-anywhere hover:border-tile";
+/** What every card and tile shares: thick enough to look solid, and it lifts a little under the pointer. */
+export const TILE = "relative min-w-0 rounded-xl shadow-md leading-tight hyphens-auto wrap-anywhere motion-safe:transition-transform motion-safe:not-aria-disabled:hover:-translate-y-0.5";
+
+/** A domino: two halves side by side, split down the middle. */
+export const DOMINO = "grid min-h-16 grid-cols-[1fr_auto_1fr] items-stretch rounded-xl border-2 border-b-[5px] border-input bg-white py-2 text-lg leading-tight text-foreground shadow-md wrap-anywhere";
 
 /** Reads a line aloud, and remembers whether the device could. */
 export function useSay() {

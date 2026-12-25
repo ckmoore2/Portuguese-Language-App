@@ -64,6 +64,9 @@ test("memory cards: words, pictures and a second go at the misses", async ({ pag
   await page.getByLabel("Cards show").selectOption("pictures");
   await button(page, "Card 1, face down").click();
   await expectNoSidewaysScroll(page);
+  await page.getByLabel("Cards show").selectOption("words");
+  await button(page, "Card 1, face down").click();
+  await expect(page.getByRole("region", { name: "Memory" }).getByRole("listitem").first().locator("strong")).toBeVisible();
   await page.getByLabel("Cards show").selectOption("sound");
   const down = page.getByRole("button", { name: /face down$/ });
   await expect(down).toHaveCount(8);
@@ -241,4 +244,57 @@ test("fresh decks move on to new words, and a finished game is remembered", asyn
   await expectNoSidewaysScroll(page);
   await clear("The other half");
   await expectNoSidewaysScroll(page);
+});
+
+test("both cards of a pair show one picture, and only English tiles have one in word pairs", async ({ page }) => {
+  await expect(page.getByLabel("Cards show")).toHaveValue("pictures");
+  const cards = page.getByRole("region", { name: "Memory" }).getByRole("listitem").getByRole("button");
+  const entries = BANK.flatMap((pack) => pack.entries);
+  const seen = new Map<string, { lang: string; picture: string }[]>();
+  for (let i = 0; i < 12; i++) {
+    if (await cards.nth(i).getAttribute("aria-disabled")) continue;
+    await cards.nth(i).click();
+    if (await cards.nth(i).getAttribute("aria-disabled")) continue; // matched by luck
+    const word = cards.nth(i).locator("strong");
+    const text = await word.innerText();
+    const { id } = entries.find((entry) => entry.left === text || entry.right === text)!;
+    seen.set(id, [...(seen.get(id) ?? []), { lang: (await word.getAttribute("lang"))!, picture: await word.locator("xpath=preceding-sibling::*").evaluate((node) => node.innerHTML) }]);
+  }
+  const both = [...seen.values()].filter((sides) => sides.length === 2);
+  expect(both.length).toBeGreaterThan(0);
+  for (const [one, two] of both) {
+    expect(new Set([one.lang, two.lang])).toEqual(new Set(["pt-PT", "en"]));
+    expect(one.picture).toBe(two.picture);
+  }
+  await page.getByRole("button", { name: /^Word pairs/ }).click();
+  const drawings = (side: string) => tiles(page, side).evaluateAll((nodes) => nodes.map((node) => node.querySelectorAll(":scope > svg:not(.absolute)").length));
+  expect((await drawings("English")).every((n) => n === 1)).toBe(true);
+  expect((await drawings("Portuguese")).every((n) => n === 0)).toBe(true);
+});
+
+test("long words stay inside their cards and tiles on small screens", async ({ page }) => {
+  const spills = () => page.getByRole("region", { name: /^(Memory|Word pairs)$/ }).getByRole("listitem").getByRole("button").evaluateAll((nodes) => nodes
+    .filter((node) => {
+      const box = node.getBoundingClientRect();
+      return [...node.querySelectorAll("strong, span, svg, img")].some((part) => {
+        const inner = part.getBoundingClientRect();
+        return !part.classList.contains("sr-only") && (inner.top < box.top || inner.bottom > box.bottom || inner.left < box.left || inner.right > box.right);
+      });
+    }).map((node) => node.textContent));
+  for (const width of [360, 640]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const deck of [DECKS[0].id, "familiar_endings", "fresh_sentences"]) {
+      await page.getByRole("button", { name: /^Memory/ }).click();
+      await page.getByLabel("Deck").selectOption(deck);
+      await page.getByLabel("Pairs", { exact: true }).selectOption("8");
+      for (let i = 0; i < 16; i += 2) {
+        for (const card of [i, i + 1]) await page.getByRole("region", { name: "Memory" }).getByRole("listitem").getByRole("button").nth(card).click();
+        expect(await spills(), `memory ${deck} at ${width}`).toEqual([]);
+        if (await page.getByRole("heading", { name: "All matched" }).isVisible()) break;
+      }
+      await page.getByRole("button", { name: /^Word pairs/ }).click();
+      expect(await spills(), `pairs ${deck} at ${width}`).toEqual([]);
+      await expectNoSidewaysScroll(page);
+    }
+  }
 });
