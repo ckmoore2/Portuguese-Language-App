@@ -1,7 +1,8 @@
 import type { CefrLevel, Region } from "@/lib/domain";
-import type { IconName } from "@/lib/game/types";
 import { FALSE_FRIENDS, LOOM_CARDS } from "./loom";
 import { itemsForRegion, MISSIONS } from "./missions";
+import { PICTURES, type PictureName } from "./pictures";
+import { createGameBatch, type WordItemInput } from "./tile-factory";
 
 /**
  * The solo card and tile games. A deck, a domino set or a sentence chain is data: add one here and the games pick it up.
@@ -36,6 +37,40 @@ export interface DominoSet {
 
 const ends = (fit: string, list: Readonly<Record<string, string>>): DominoEnd[] => Object.entries(list).map(([pt, en]) => ({ pt, en, fit }));
 
+/** Single source for illustrated cards, ceramic word-pair tiles, and the everyday nouns domino set. */
+const ILLUSTRATED_ITEMS: readonly WordItemInput[] = [
+  { id: "cafe", pt: "Café", en: "Coffee", clue: "In Portugal, um café usually means an espresso.", spoken: "café", fit: "m" },
+  { id: "casa", pt: "Casa", en: "House", clue: "Feminine: a casa.", spoken: "casa", fit: "f" },
+  { id: "manha", pt: "Manhã", en: "Morning", clue: "Final -nhã is nasal; de manhã means in the morning.", spoken: "manhã", fit: "f" },
+  { id: "pao", pt: "Pão", en: "Bread", clue: "Masculine: o pão. Nasal -ão ending.", spoken: "pão", fit: "m" },
+  { id: "sol", pt: "Sol", en: "Sun", clue: "Masculine: o sol. Listen for the dark final l.", spoken: "sol", fit: "m" },
+  { id: "mar", pt: "Mar", en: "Sea", clue: "Masculine: o mar.", spoken: "mar", fit: "m" },
+  { id: "livro", pt: "Livro", en: "Book", clue: "Masculine: o livro. Final o sounds like oo.", spoken: "livro", fit: "m" },
+  { id: "chave", pt: "Chave", en: "Key", clue: "Feminine: a chave. Initial ch sounds like sh.", spoken: "chave", fit: "f" },
+  { id: "eletrico", pt: "Elétrico", en: "Tram", clue: "European Portuguese for streetcar/tram (o elétrico).", spoken: "elétrico", fit: "m" },
+  { id: "jardim", pt: "Jardim", en: "Garden", clue: "Masculine: o jardim. Final -im is nasal.", spoken: "jardim", fit: "m" },
+];
+
+const ILLUSTRATED_BATCH = createGameBatch({
+  id: "illustrated",
+  group: "Illustrated",
+  title: "Everyday cards (Coffee, House, Morning)",
+  goal: "Match ten watercolor Portuguese cards and ceramic tiles.",
+  rightLang: "en",
+  idPrefix: "illus",
+  items: ILLUSTRATED_ITEMS,
+  dominoes: {
+    id: "everyday_nouns",
+    title: "O or a: house, coffee, morning",
+    level: "A1",
+    goal: "Pair o or a with ten illustrated everyday words.",
+    clues: {
+      m: "Use o with one masculine word (o café, o pão, o sol, o elétrico).",
+      f: "Use a with one feminine word (a casa, a manhã, a chave).",
+    },
+  },
+}, PICTURES);
+
 export const DOMINO_SETS: readonly DominoSet[] = [
   {
     id: "the_words",
@@ -56,6 +91,7 @@ export const DOMINO_SETS: readonly DominoSet[] = [
       fp: "You need a feminine plural. Here they end in -as or -ãs.",
     },
   },
+  ILLUSTRATED_BATCH.dominoSet!,
   {
     id: "in_to_from",
     title: "In, to and from a place",
@@ -381,13 +417,14 @@ export interface TilePair {
   spoken: string;
   /** Shown after a first miss. */
   clue?: string;
-  icon?: IconName;
+  /** Shown on both memory cards, and on the English tile in word pairs. */
+  icon?: PictureName;
   /** The dictionary page that was read to confirm the meaning or the opposite. Left out when nobody has checked. */
   checkedAt?: string;
 }
 
 export const FRESH = "Fresh for you";
-export const DECK_GROUPS = [FRESH, "Mission words", "Patterns", "Word pairs"] as const;
+export const DECK_GROUPS = [FRESH, "Illustrated", "Mission words", "Patterns", "Word pairs"] as const;
 
 export interface TileDeck {
   id: string;
@@ -397,8 +434,6 @@ export interface TileDeck {
   rightLang: "pt-PT" | "en";
   /** Shows the English with the left tile from the start, where the halves alone could join in more than one way. */
   showEnglish?: boolean;
-  /** Every pair has its own picture. */
-  pictures?: boolean;
   pairs: readonly TilePair[];
   /** Fresh decks only: what each new game deals, in order. `pairs` is the first of them. */
   deals?: ReadonlyArray<readonly TilePair[]>;
@@ -419,6 +454,7 @@ const loom = (kind: "particle" | "cognate"): TilePair[] =>
   LOOM_CARDS.filter((card) => card.kind === kind).map(({ id, pt, en, tip }) => ({ id, left: pt, right: en, en, spoken: pt, clue: tip }));
 
 export const WORD_DECKS: readonly TileDeck[] = [
+  ILLUSTRATED_BATCH.deck,
   { id: "small_words", group: "Patterns", title: "Small words that hold a sentence together", goal: "Match each short phrase to its meaning.", rightLang: "en", pairs: loom("particle") },
   { id: "familiar_endings", group: "Patterns", title: "Endings you already know", goal: "Match words that look like their English relatives.", rightLang: "en", pairs: loom("cognate") },
   {
@@ -508,10 +544,9 @@ export function decksFor(region: Region): TileDeck[] {
     title: mission.title,
     goal: "Match the Portuguese from this mission to its meaning.",
     rightLang: "en",
-    pictures: true,
     pairs: itemsForRegion(mission, region).map(({ id, phrase, en, spoken, note, icon }) => ({ id, left: phrase, right: en, en, spoken: spoken ?? phrase, clue: note, icon })),
   }));
-  return [...missions, ...WORD_DECKS];
+  return [...missions, ...WORD_DECKS.map((deck) => ({ ...deck, pairs: deck.pairs.map((pair) => ({ ...pair, icon: PICTURES[pair.id] })) }))];
 }
 
 export const findDominoSet = (id: string): DominoSet | undefined => DOMINO_SETS.find((set) => set.id === id);

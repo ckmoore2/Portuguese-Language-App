@@ -8,7 +8,7 @@ import { chainSentence } from "@/lib/content/tiles";
 import { accuracy, scoreForMisses } from "@/lib/game/engine";
 import { dealDominoes, isChain, isDone, joins, joinsNeeded, layDomino, phraseOf, type Domino, type DominoDeck } from "@/lib/game/tiles";
 import { cn } from "@/lib/utils";
-import { Result, TILE, useSay } from "./parts";
+import { DOMINO, Result, TILE, useSay } from "./parts";
 
 export function DominoGame({ deck, seed, onAgain }: { deck: DominoDeck; seed: number; onAgain: () => void }) {
   const [first] = useState(() => dealDominoes(deck, seed));
@@ -61,11 +61,11 @@ export function DominoGame({ deck, seed, onAgain }: { deck: DominoDeck; seed: nu
       <div className="flex flex-wrap items-stretch gap-2 rounded-lg bg-kiosk p-4 text-white">
         <ol aria-label="Your line" className="contents">
           {step > (chain ? 0 : 3) && !chain && <li className="self-center" aria-label={`${step - 3} earlier tiles`}>…</li>}
-          {chain && <li lang="pt-PT" className="bg-white px-3 py-2 text-lg font-semibold text-foreground">{chain.starter}</li>}
-          {table.line.slice(chain ? 0 : -3).map((tile) => <li key={tile.id} className="flex bg-white text-lg text-foreground"><Halves tile={tile} chain={Boolean(chain)} /></li>)}
+          {chain && <li lang="pt-PT" className={cn(DOMINO, "flex items-center px-4 font-semibold")}>{chain.starter}</li>}
+          {table.line.slice(chain ? 0 : -3).map((tile) => <li key={tile.id} className={cn(DOMINO, "max-w-full shrink-0")}><Halves tile={tile} chain={Boolean(chain)} /></li>)}
         </ol>
-        {step === 0 && !chain && <p lang="pt-PT" className="bg-white px-3 py-2 text-lg font-semibold text-foreground">{table.open.pt}</p>}
-        <p ref={question} tabIndex={-1} className="border-2 border-dashed border-sun px-3 py-2">{chain ? "What comes next?" : <>What can follow <strong lang="pt-PT">{table.open.pt}</strong>, “{table.open.en}…”?</>}</p>
+        {step === 0 && !chain && <p lang="pt-PT" className={cn(DOMINO, "flex items-center px-4 font-semibold")}>{table.open.pt}</p>}
+        <p ref={question} tabIndex={-1} className="flex-1 basis-48 self-center rounded-xl border-2 border-dashed border-sun px-3 py-2">{chain ? "What comes next?" : <>What can follow <strong lang="pt-PT">{table.open.pt}</strong>, “{table.open.en}…”?</>}</p>
       </div>
       <ul role="group" aria-label="Your tiles" className="grid gap-3 sm:grid-cols-2">
         {table.hand.map((tile) => {
@@ -73,7 +73,7 @@ export function DominoGame({ deck, seed, onAgain }: { deck: DominoDeck; seed: nu
           return (
             <li key={tile.id}>
               <button type="button" aria-disabled={missed || undefined} onClick={() => lay(tile)}
-                className={cn(TILE, "flex w-full p-0 text-left", missed && "border-brick opacity-70 hover:border-brick")}>
+                className={cn(TILE, DOMINO, "h-full w-full", missed && "border-brick opacity-70")}>
                 <Halves tile={tile} chain={Boolean(chain)} />
               </button>
             </li>
@@ -98,11 +98,13 @@ export function DominoGame({ deck, seed, onAgain }: { deck: DominoDeck; seed: nu
 
 /** Both halves of a tile. In a sentence chain the left half names the piece, and the right half is the Portuguese. */
 function Halves({ tile, chain }: { tile: Domino; chain: boolean }) {
+  const half = "flex min-w-0 items-center justify-center px-3 text-center";
   return (
     <>
-      <span lang={chain ? undefined : "pt-PT"} className={cn("flex min-w-0 flex-1 items-center px-3 py-2", chain ? "text-base text-muted-foreground" : "font-semibold")}>{tile.left.pt}</span>
+      <span lang={chain ? undefined : "pt-PT"} className={cn(half, chain ? "text-base text-muted-foreground" : "font-semibold")}>{tile.left.pt}</span>
       <span className="sr-only">, then </span>
-      <span lang="pt-PT" className={cn("flex min-w-0 flex-1 items-center border-l-2 border-dashed border-tile px-3 py-2", chain && "font-semibold")}>{tile.right.pt}</span>
+      <span aria-hidden className="my-1.5 w-[2.5px] shrink-0 rounded-full bg-[#1a1a1a]" />
+      <span lang="pt-PT" className={cn(half, "font-semibold")}>{tile.right.pt}</span>
     </>
   );
 }

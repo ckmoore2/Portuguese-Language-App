@@ -1,7 +1,7 @@
 import {
   AirVent, Bath, BedDouble, Beer, Bug, Building2, CakeSlice, CalendarDays, Candy, Car, Clock, CookingPot,
   CreditCard, Eye, Fish, Flower2, GlassWater, Heater, Landmark, Layers, Map, Milk, PillBottle, Plane, Receipt, Refrigerator,
-  Package, Repeat, Sandwich, Soup, Sun, Thermometer, Ticket, TrainFront, WashingMachine, Wine, Bandage, Pipette, Brush,
+  Package, Repeat, Sandwich, Soup, Sun, Thermometer, Ticket, TrainFront, WashingMachine, Wine, Bandage, Pipette, Toothbrush,
   Apple, Baby, Bike, BookOpen, CalendarCheck, Carrot, ChefHat, Clapperboard, Drumstick, Egg, FileText, Flower,
   Footprints, Camera, Hash, House, Languages, Luggage, Music, Paintbrush, Salad, ShoppingBag, Stamp, Tickets, Wheat, Wind,
   AlarmClock, ArrowUp, AtSign, BookUser, Briefcase, Bus, Cake, CornerUpLeft, CornerUpRight, Dog, Flag, Gem, Handshake, IdCard, Mail, Mailbox,
@@ -102,7 +102,7 @@ const LINE: Partial<Record<IconName, LucideIcon>> = {
   water: GlassWater, beer: Beer, sandwich: Sandwich, soup: Soup, fish: Fish, cake: CakeSlice, pot: CookingPot, wine: Wine, stack: Layers, sweet: Candy,
   ticket: Ticket, roundTrip: Repeat, card: CreditCard, calendar: CalendarDays, clock: Clock, receipt: Receipt, map: Map, plane: Plane, city: Landmark, train: TrainFront,
   balcony: Flower2, elevator: Building2, garage: Car, kitchen: Refrigerator, ac: AirVent, heating: Heater, bed: BedDouble, bath: Bath, washer: WashingMachine,
-  bandage: Bandage, sun: Sun, thermometer: Thermometer, toothbrush: Brush, toothpaste: Pipette, syrup: PillBottle, eye: Eye, cream: Milk, bug: Bug,
+  bandage: Bandage, sun: Sun, thermometer: Thermometer, toothbrush: Toothbrush, toothpaste: Pipette, syrup: PillBottle, eye: Eye, cream: Milk, bug: Bug,
   apple: Apple, eggs: Egg, lettuce: Salad, milk: Milk, chicken: Drumstick, carrot: Carrot, loaf: Wheat, bag: ShoppingBag,
   numberTicket: Tickets, stamp: Stamp, appointment: CalendarCheck, form: FileText, birth: Baby, address: House, taxNumber: Hash, translation: Languages,
   allergy: Flower, cough: Wind, cooking: ChefHat, music: Music, painting: Paintbrush, reading: BookOpen, travel: Luggage, cycling: Bike,

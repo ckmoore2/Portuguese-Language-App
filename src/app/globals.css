@@ -11,6 +11,13 @@
   --color-sun: #f6c02d;
   --color-tile: #1f55a5;
   --color-brick: #a93226;
+  /* Cards and tiles: English is red or jade, Portuguese is blue or amber. */
+  --color-ivory: #fcf9f2;
+  --color-diamond: #9e1b24;
+  --color-spade: #16428a;
+  --color-jade: #1d6344;
+  --color-amber-rim: #c87a28;
+  --color-gold-accent: #b88b3a;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;

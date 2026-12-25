@@ -12,7 +12,8 @@ function choosePairs(pairs: readonly TilePair[], count: number, random: () => nu
 /* ---- Memory ---- */
 
 export const MEMORY_SIZES = [4, 6, 8] as const;
-export type MemoryFace = "words" | "pictures" | "sound";
+/** "pictures" shows the picture with the word on both cards. */
+export type MemoryFace = "pictures" | "words" | "sound";
 
 export interface MemoryCard {
   pair: TilePair;

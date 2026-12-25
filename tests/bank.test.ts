@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BANK, BANK_PREFIX, findBankEntry, lisbonDay, openPacks, type BankPack } from "@/lib/content/bank";
 import { MISSIONS } from "@/lib/content/missions";
-import { DOMINO_SETS } from "@/lib/content/tiles";
+import { PICTURES } from "@/lib/content/pictures";
+import { DOMINO_SETS, WORD_DECKS } from "@/lib/content/tiles";
 import { bankStage, DEAL_SIZE, dominoOfTheDay, NEW_PER_DEAL, rotate, type BankCard } from "@/lib/game/rotation";
 import { buildPairRounds } from "@/lib/game/tiles";
 import { NEW_CARD, schedule, type CardState } from "@/lib/session/srs";
@@ -27,6 +28,15 @@ describe("the bank", () => {
       expect(findBankEntry(entry.id)).toBe(entry);
       if (entry.checkedAt) expect(entry.checkedAt).toMatch(/^https:\/\/(www\.infopedia\.pt|dicionario\.priberam\.org)\//);
     }
+  });
+  it("gives every entry its own picture, and has no pictures left over", () => {
+    expect(entries.filter((entry) => !entry.icon).map((entry) => entry.id)).toEqual([]);
+    for (const kind of ["words", "sentences"]) {
+      const icons = entries.filter((entry) => entry.kind === kind).map((entry) => entry.icon!);
+      expect(icons.filter((icon, i) => icons.indexOf(icon) !== i), kind).toEqual([]);
+    }
+    const known = new Set([...entries, ...WORD_DECKS.flatMap((deck) => deck.pairs)].map((entry) => entry.id));
+    expect(Object.keys(PICTURES).filter((id) => !known.has(id))).toEqual([]);
   });
   it("teaches words the missions don't", () => {
     const taught = new Set(Object.values(MISSIONS).flatMap((mission) => mission.items.map((item) => normalize(item.phrase))));

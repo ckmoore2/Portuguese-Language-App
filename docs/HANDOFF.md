@@ -31,7 +31,8 @@ Topics and grammar points were compared with public outlines. No course text, au
 ### Card and tile games, 23 December
 - **Games** (`/games`) is solo practice: memory cards, word pairs and grammar dominoes. It merges four drafts that overlapped, so there's one word list, one set of rules and one page
 - Decks: every mission's words for the learner's region, two pattern decks, and opposites, two-part words, verbs with their partners, and false friends
-- Memory cards can show words, pictures or sound. Word pairs has no clock unless the learner picks the 60-second sprint
+- Memory looks like playing cards (blue spades for Portuguese, red diamonds for English), Word pairs like mahjong tiles (amber rim for Portuguese, jade for English) and Dominoes like split dominoes. Every word and sentence has a picture in `src/lib/content/pictures.ts`
+- Memory cards show a picture with the word, the word only, or sound. The same picture on both cards makes a pair easy to spot, so “Words only” is the harder setting. Word pairs has no clock unless the learner picks the 60-second sprint
 - Dominoes has eleven pattern sets, starts on a different one each day, never runs out of moves, and has three sentences to build tile by tile with two that don't belong
 - **Word and sentence bank** (`src/lib/content/bank.ts`): packs with a level and a start date, dealt by `rotation.ts`. Words due for another look come first, with a few new ones each time. Harder packs open once 60% of a level has stuck, and word pairs then add tiles that don't belong. Some packs are dated ahead, up to 25 January 2027, so write more before then: `docs/BANK.md`
 - They earn no points. Bank results set when each word comes up again, in the same table as word reviews but never counted as progress on mission words. In the other decks only repeated misses are saved: a mission word already in review comes back tomorrow, and a missed pattern goes on the tutor's list. No new kind of data is stored
@@ -84,9 +85,9 @@ Known gaps:
 - Database schema, migrations, accounts, API routes
 
 ## Checked
-375 automated tests, typecheck, lint and production build pass.
+376 automated tests, typecheck, lint and production build pass.
 
-110 Playwright tests (55 at phone width, 55 at desktop) cover the Compete games, the solo card and tile games, accounts, onboarding, full sessions with the break and exit check, all fifteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
+114 Playwright tests (57 at phone width, 57 at desktop) cover the Compete games, the solo card and tile games, accounts, onboarding, full sessions with the break and exit check, all fifteen missions, the Lessons section, the progress page, speaking rounds with a fake microphone, a blocked microphone, and a device with no voice from Portugal. They need Google Chrome installed. Quick recall uses the same screen as the exit check but has no browser test with backdated cards.
 
 GitHub Actions runs the unit tests, typecheck, lint and build on every pull request and on pushes to `main` (`.github/workflows/ci.yml`). It needs no keys. The Playwright tests still run by hand.
 
