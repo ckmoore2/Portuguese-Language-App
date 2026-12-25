@@ -1,3 +1,4 @@
+import { ConceptArt } from "./ConceptArt";
 import { watercolorCell } from "@/lib/content/watercolors";
 import {
   Angry, Annoyed, Armchair, ArrowRight, Award, Ban, Banknote, BatteryFull, Bell, Binoculars,
@@ -83,10 +84,11 @@ export function TilePicture({ name, size = 56, localImage }: { localImage?: stri
       />
     );
   }
+  if (name.startsWith("concept:")) return <ConceptArt name={name.slice(8)} size={size} />;
   const drawn = DRAWN[name as TileIcon];
   if (drawn) {
     return <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="shrink-0" aria-hidden>{drawn}</svg>;
   }
   const Icon = LINE[name as TileIcon];
-  return Icon ? <Icon size={size * 0.85} strokeWidth={1.6} color={INK} className="shrink-0" aria-hidden /> : <ItemArt icon={name as Exclude<PictureName, TileIcon | ArtPicture>} size={size} />;
+  return Icon ? <Icon size={size * 0.85} strokeWidth={1.6} color={INK} className="shrink-0" aria-hidden /> : <ItemArt icon={name as Exclude<PictureName, TileIcon | ArtPicture | `concept:${string}`>} size={size} />;
 }

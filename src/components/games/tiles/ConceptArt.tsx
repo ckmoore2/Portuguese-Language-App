@@ -1,0 +1,82 @@
+import {
+  type LucideIcon,
+  AlarmClock, Ambulance, ArrowBigRight, ArrowRightLeft, Baby, Backpack, BadgeCheck, BadgePercent,
+  BadgePlus, BaggageClaim, Ban, Bandage, Banknote, BanknoteArrowDown, Bath, Bean,
+  BedDouble, Beef, BellRing, BetweenVerticalStart, Bike, Bird, Birdhouse, Bolt,
+  Bone, BookMarked, BookOpen, BookOpenText, Bridge, Briefcase, BriefcaseBusiness, Bubbles,
+  Bus, Cable, CableCar, Cake, CakeSlice, Calculator, CalendarCheck, CalendarCheck2,
+  CalendarDays, CalendarRange, Camera, Candy, Car, CarTaxiFront, Carrot, Castle,
+  Cat, ChartColumn, ChartNoAxesCombined, Cherry, Church, CircleQuestionMark, Clapperboard, ClipboardList,
+  Clock, ClockAlert, CloudHail, CloudLightning, CloudSun, Coins, Cookie, CornerUpRight,
+  CreditCard, Dog, Drill, Droplets, Drum, Drumstick, Dumbbell, Ear,
+  Egg, Equal, Eraser, Eye, EyeOff, Factory, Fence, File,
+  FilePenLine, FileSignature, FileUser, Fingerprint, Fish, FishingRod, Flag, Flame,
+  FlaskConical, Flower, Flower2, FolderOpen, Footprints, Fuel, Gamepad2, Gauge,
+  Gavel, Gift, GitFork, Glasses, Globe, Goal, GraduationCap, Guitar,
+  Hand, HandCoins, HandHeart, Handshake, HardHat, Hash, HatGlasses, Headphones,
+  Heart, HeartHandshake, Heater, Hospital, Hotel, House, IceCreamCone, IdCard,
+  Image, Key, Keyboard, LampDesk, Landmark, Laptop, Leaf, LeafyGreen,
+  Lightbulb, ListCheck, ListChecks, ListOrdered, LockKeyhole, Luggage, Mail, MailOpen,
+  Mailbox, MapPinCheck, Medal, MessageCircle, MessageSquareWarning, MessagesSquare, Mic, MicVocal,
+  Microwave, Milk, Monitor, Moon, Motorbike, Mountain, MountainSnow, Music,
+  Newspaper, Notebook, Package, PaintBucket, PaintRoller, Palette, PartyPopper, PawPrint,
+  Pen, Pencil, Percent, Phone, Piano, PiggyBank, Pill, Pizza,
+  Plane, PlaneLanding, PlaneTakeoff, Plug, Popcorn, Presentation, Printer, Radio,
+  Rainbow, Rat, Receipt, ReceiptEuro, ReceiptText, Recycle, Route, RouteOff,
+  Ruler, Salad, Sandwich, Scale, ScanEye, ScanFace, School, Scooter,
+  Search, SearchCheck, Shield, ShieldCheck, Ship, Shirt, ShoppingBag, ShoppingBasket,
+  ShoppingCart, ShowerHead, Signal, Signpost, Siren, Smile, Snail, Sofa,
+  SolarPanel, Soup, Speaker, Sprout, Stamp, Star, Store, SunDim,
+  Swords, Syringe, Tag, Target, Telescope, TentTree, TestTube, Theater,
+  Thermometer, ThermometerSun, ThumbsDown, ThumbsUp, Ticket, Timer, Toolbox, Toothbrush,
+  TrainFront, TrainFrontTunnel, TrainTrack, Trash, Trash2, TreeDeciduous, TreePalm, TreePine,
+  Trees, TrendingDown, TrendingUp, TriangleAlert, Truck, Turtle, Tv, University,
+  UserRoundPlus, Users, UsersRound, Van, Volleyball, Wallet, Warehouse, WashingMachine,
+  Waves, WavesArrowDown, WavesArrowUp, WavesLadder, Wheat, WheatOff, Wrench, Zap,
+} from "lucide-react";
+
+export const symbols: Readonly<Record<string, LucideIcon>> = {
+  AlarmClock, Ambulance, ArrowBigRight, ArrowRightLeft, Baby, Backpack, BadgeCheck, BadgePercent,
+  BadgePlus, BaggageClaim, Ban, Bandage, Banknote, BanknoteArrowDown, Bath, Bean,
+  BedDouble, Beef, BellRing, BetweenVerticalStart, Bike, Bird, Birdhouse, Bolt,
+  Bone, BookMarked, BookOpen, BookOpenText, Bridge, Briefcase, BriefcaseBusiness, Bubbles,
+  Bus, Cable, CableCar, Cake, CakeSlice, Calculator, CalendarCheck, CalendarCheck2,
+  CalendarDays, CalendarRange, Camera, Candy, Car, CarTaxiFront, Carrot, Castle,
+  Cat, ChartColumn, ChartNoAxesCombined, Cherry, Church, CircleQuestionMark, Clapperboard, ClipboardList,
+  Clock, ClockAlert, CloudHail, CloudLightning, CloudSun, Coins, Cookie, CornerUpRight,
+  CreditCard, Dog, Drill, Droplets, Drum, Drumstick, Dumbbell, Ear,
+  Egg, Equal, Eraser, Eye, EyeOff, Factory, Fence, File,
+  FilePenLine, FileSignature, FileUser, Fingerprint, Fish, FishingRod, Flag, Flame,
+  FlaskConical, Flower, Flower2, FolderOpen, Footprints, Fuel, Gamepad2, Gauge,
+  Gavel, Gift, GitFork, Glasses, Globe, Goal, GraduationCap, Guitar,
+  Hand, HandCoins, HandHeart, Handshake, HardHat, Hash, HatGlasses, Headphones,
+  Heart, HeartHandshake, Heater, Hospital, Hotel, House, IceCreamCone, IdCard,
+  Image, Key, Keyboard, LampDesk, Landmark, Laptop, Leaf, LeafyGreen,
+  Lightbulb, ListCheck, ListChecks, ListOrdered, LockKeyhole, Luggage, Mail, MailOpen,
+  Mailbox, MapPinCheck, Medal, MessageCircle, MessageSquareWarning, MessagesSquare, Mic, MicVocal,
+  Microwave, Milk, Monitor, Moon, Motorbike, Mountain, MountainSnow, Music,
+  Newspaper, Notebook, Package, PaintBucket, PaintRoller, Palette, PartyPopper, PawPrint,
+  Pen, Pencil, Percent, Phone, Piano, PiggyBank, Pill, Pizza,
+  Plane, PlaneLanding, PlaneTakeoff, Plug, Popcorn, Presentation, Printer, Radio,
+  Rainbow, Rat, Receipt, ReceiptEuro, ReceiptText, Recycle, Route, RouteOff,
+  Ruler, Salad, Sandwich, Scale, ScanEye, ScanFace, School, Scooter,
+  Search, SearchCheck, Shield, ShieldCheck, Ship, Shirt, ShoppingBag, ShoppingBasket,
+  ShoppingCart, ShowerHead, Signal, Signpost, Siren, Smile, Snail, Sofa,
+  SolarPanel, Soup, Speaker, Sprout, Stamp, Star, Store, SunDim,
+  Swords, Syringe, Tag, Target, Telescope, TentTree, TestTube, Theater,
+  Thermometer, ThermometerSun, ThumbsDown, ThumbsUp, Ticket, Timer, Toolbox, Toothbrush,
+  TrainFront, TrainFrontTunnel, TrainTrack, Trash, Trash2, TreeDeciduous, TreePalm, TreePine,
+  Trees, TrendingDown, TrendingUp, TriangleAlert, Truck, Turtle, Tv, University,
+  UserRoundPlus, Users, UsersRound, Van, Volleyball, Wallet, Warehouse, WashingMachine,
+  Waves, WavesArrowDown, WavesArrowUp, WavesLadder, Wheat, WheatOff, Wrench, Zap,
+};
+
+export function ConceptArt({ name, size }: { name: string; size: number }) {
+  const Symbol = symbols[name];
+  if (!Symbol) return null;
+  return <svg aria-hidden width={size} height={size} viewBox="0 0 64 64" className="shrink-0">
+    <circle cx="32" cy="32" r="30" fill="#f6e6c6" />
+    <circle cx="32" cy="32" r="27" fill="#fff8e8" stroke="#bc8846" strokeWidth=".8" />
+    <Symbol x={12} y={12} size={40} color="#184479" strokeWidth={1.6} fill="#a9d3cf" fillOpacity=".55" />
+  </svg>;
+}

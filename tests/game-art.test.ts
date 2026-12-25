@@ -62,3 +62,30 @@ it("deals rotating words and phrases with the same pictures as the released bank
     expect(boards.size).toBeGreaterThan(1);
   }
 });
+
+it("pairs every new word with a sentence, a working visual and both game formats", async () => {
+  const { symbols } = await import("@/components/games/tiles/ConceptArt");
+  const { expansion } = await import("@/lib/content/expanded-bank");
+  const { buildPairRounds, dealMemory } = await import("@/lib/game/tiles");
+  for (const level of ["A1", "A2", "B1"] as const) {
+    const [words, sentences] = expansion(level);
+    expect(words.entries).toHaveLength(100);
+    expect(sentences.entries).toHaveLength(100);
+    words.entries.forEach((word, i) => {
+      const sentence = sentences.entries[i];
+      expect(sentence.spoken).toBe(sentence.left + " " + sentence.right);
+      expect(sentence.icon).toBe(word.icon);
+      const picture = word.icon!;
+      expect(watercolorCell(picture) ?? symbols[picture.slice("concept:".length)], word.left).toBeTruthy();
+    });
+    for (const pack of [words, sentences]) {
+      const cards = dealMemory(pack.entries, 100, 42);
+      const rounds = buildPairRounds(pack.entries, 42);
+      expect(cards).toHaveLength(200);
+      for (const entry of pack.entries) {
+        expect(cards.filter(c => c.pair === entry)).toHaveLength(2);
+        expect(rounds.some(r => r.left.includes(entry) && r.right.includes(entry))).toBe(true);
+      }
+    }
+  }
+});

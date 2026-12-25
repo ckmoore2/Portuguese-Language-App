@@ -32,7 +32,7 @@ export const ART_PICTURES = {
   art_garden: "/images/tiles/garden.jpg",
 } as const;
 export type ArtPicture = keyof typeof ART_PICTURES;
-export type PictureName = IconName | TileIcon | ArtPicture;
+export type PictureName = IconName | TileIcon | ArtPicture | `concept:${string}`;
 
 /**
  * The picture for each word and sentence in the card and tile games, by id. Mission words bring their own.
