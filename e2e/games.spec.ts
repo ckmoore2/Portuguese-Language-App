@@ -351,7 +351,7 @@ test("fresh dominoes show the picture and full translation for each bank item", 
       const entry = entries.find(item => item.en === english)!;
       const image = board.locator("[data-picture]").first();
       await expect(image).toHaveAttribute("data-picture", entry.icon!);
-      await expect(image.locator("svg, img")).toBeVisible();
+      await expect(image.locator("svg, img").first()).toBeVisible();
       await expect.poll(() => image.evaluate(node => {
         const img = node.querySelector("img");
         return !img || (img.complete && img.naturalWidth > 0);
