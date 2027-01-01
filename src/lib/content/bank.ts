@@ -1,3 +1,4 @@
+import { expansion } from "./expanded-bank";
 import { PICTURES } from "./pictures";
 import type { TilePair } from "./tiles";
 
@@ -51,6 +52,7 @@ const sentences = (pack: PackInfo, list: readonly Sentence[]): BankPack => ({
 });
 
 export const BANK: readonly BankPack[] = [
+  ...BANK_LEVELS.flatMap(expansion),
   words({ id: "kitchen", title: "In the kitchen", level: "A1", from: "2026-12-23" }, [
     ["prato", "o prato", "the plate", "You eat from it."],
     ["copo", "o copo", "the glass", "It holds water. It looks like “cup”, but a cup for tea is a chávena."],
@@ -166,6 +168,16 @@ export const BANK: readonly BankPack[] = [
     ["espelho", "o espelho", "the mirror", "You see yourself in it."],
     ["gaveta", "a gaveta", "the drawer", "It slides out, and socks go in it."],
     ["tapete", "o tapete", "the rug", "Think of “tapestry”, but this one is on the floor."],
+  ]),
+  sentences({ id: "at_home", title: "At home", level: "A1", from: "2026-12-28" }, [
+    ["s_mesa", "O almoço está", "na mesa.", "Lunch is on the table."],
+    ["s_cadeira", "Posso usar", "esta cadeira?", "May I use this chair?"],
+    ["s_cama", "Faço a cama", "todas as manhãs.", "I make the bed every morning."],
+    ["s_janela", "Podes abrir", "a janela?", "Can you open the window?"],
+    ["s_porta", "Fecha a porta", "ao sair.", "Close the door when you leave."],
+    ["s_parede", "O quadro está", "na parede.", "The painting is on the wall."],
+    ["s_espelho", "Vejo-me", "ao espelho.", "I see myself in the mirror."],
+    ["s_gaveta", "Guardo as meias", "na gaveta.", "I keep my socks in the drawer."],
   ]),
   words({ id: "phone", title: "Phone and internet", level: "A2", from: "2027-01-04" }, [
     ["carregador", "o carregador", "the charger", "You need it when the battery is low."],

@@ -59,7 +59,7 @@ export function bankStage(packs: readonly BankPack[], cards: readonly BankCard[]
 
 /**
  * Every open entry of one kind, split into deals. Each deal takes entries due for review first (the most overdue
- * leading) with a few new ones, hardest open level and newest pack first. Entries that aren't due yet only fill
+ * leading) with a few new ones, a sample of the newest release followed by a shuffle across eligible topics. Entries that aren't due yet only fill
  * the gaps when everything has been met.
  */
 export function rotate(packs: readonly BankPack[], cards: readonly BankCard[], level: BankLevel, kind: BankKind, now: Date, seed: number): BankEntry[][] {
@@ -71,9 +71,12 @@ export function rotate(packs: readonly BankPack[], cards: readonly BankCard[], l
     .sort((a, b) => byId.get(a.id)!.dueAt.getTime() - byId.get(b.id)!.dueAt.getTime());
   const due = known.filter((entry) => byId.get(entry.id)!.dueAt <= now);
   const later = known.filter((entry) => byId.get(entry.id)!.dueAt > now);
-  const fresh = [...open]
-    .sort((a, b) => BANK_LEVELS.indexOf(b.level) - BANK_LEVELS.indexOf(a.level) || b.from.localeCompare(a.from))
-    .flatMap((pack) => shuffle(pack.entries.filter((entry) => !byId.has(entry.id)), random));
+  // Keep room for the latest release without pinning the whole board to one pack.
+  const newest = open.map(pack => pack.from).sort().at(-1);
+  const unseen = open.flatMap(pack => pack.entries.filter(entry => !byId.has(entry.id)));
+  const featured = shuffle(open.filter(pack => pack.from === newest)
+    .flatMap(pack => pack.entries.filter(entry => !byId.has(entry.id))), random).slice(0, NEW_PER_DEAL);
+  const fresh = [...featured, ...shuffle(unseen.filter(entry => !featured.includes(entry)), random)];
 
   const deals: BankEntry[][] = [];
   while (due.length + fresh.length + later.length > 0) {

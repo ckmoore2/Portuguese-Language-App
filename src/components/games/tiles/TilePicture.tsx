@@ -1,3 +1,5 @@
+import { ConceptArt } from "./ConceptArt";
+import { watercolorCell } from "@/lib/content/watercolors";
 import {
   Angry, Annoyed, Armchair, ArrowRight, Award, Ban, Banknote, BatteryFull, Bell, Binoculars,
   BrickWall, BusFront, Cable, CalendarClock, CalendarMinus, CalendarPlus, CalendarRange, CalendarSync, CandyOff, CardSim,
@@ -58,12 +60,22 @@ const LINE: Partial<Record<TileIcon, LucideIcon>> = {
 };
 
 /** The picture on a card or tile. The word is always beside it, so it's hidden from screen readers. */
-export function TilePicture({ name, size = 56 }: { name: PictureName; size?: number }) {
-  if (name in ART_PICTURES) {
+
+export function TilePicture({ name, size = 56, localImage }: { localImage?: string; name: PictureName; size?: number }) {
+  const art = watercolorCell(name);
+  if (!localImage && art) {
+    const { cell, src } = art;
+    return <span aria-hidden className="watercolor" style={{ width: size, height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" width={1254} height={1254}
+        style={{ left: -(cell % 3) * 100 + "%", top: -Math.floor(cell / 3) * 100 + "%" }} />
+    </span>;
+  }
+  if (localImage || name in ART_PICTURES) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={ART_PICTURES[name as ArtPicture]}
+        src={localImage ?? ART_PICTURES[name as ArtPicture]}
         alt=""
         width={size}
         height={size}
@@ -72,10 +84,11 @@ export function TilePicture({ name, size = 56 }: { name: PictureName; size?: num
       />
     );
   }
+  if (name.startsWith("concept:")) return <ConceptArt name={name.slice(8)} size={size} />;
   const drawn = DRAWN[name as TileIcon];
   if (drawn) {
     return <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="shrink-0" aria-hidden>{drawn}</svg>;
   }
   const Icon = LINE[name as TileIcon];
-  return Icon ? <Icon size={size * 0.85} strokeWidth={1.6} color={INK} className="shrink-0" aria-hidden /> : <ItemArt icon={name as Exclude<PictureName, TileIcon | ArtPicture>} size={size} />;
+  return Icon ? <Icon size={size * 0.85} strokeWidth={1.6} color={INK} className="shrink-0" aria-hidden /> : <ItemArt icon={name as Exclude<PictureName, TileIcon | ArtPicture | `concept:${string}`>} size={size} />;
 }

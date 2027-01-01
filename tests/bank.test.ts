@@ -119,7 +119,11 @@ describe("rotation", () => {
   it("doesn't get stuck on the same words when someone only plays memory", () => {
     const cards = new Map<string, CardState & { dueAt: Date }>();
     const boards: string[] = [];
-    for (let day = 0; day < 40; day++) {
+    // Allow the full growing bank to be introduced, then check a complete review cycle.
+    const size = at("A1", "words").length;
+    const cycle = Math.ceil(size / DEAL_SIZE);
+    const days = Math.ceil(size / NEW_PER_DEAL) + cycle * 2;
+    for (let day = 0; day < days; day++) {
       const now = new Date(NOW.getTime() + day * DAY + day * 1000);
       const [deal] = rotate(packs, [...cards].map(([itemId, state]) => ({ itemId, ...state })), "A1", "words", now, day);
       for (const { id } of deal) cards.set(id, schedule(cards.get(id) ?? NEW_CARD, "seen", now));
@@ -128,7 +132,7 @@ describe("rotation", () => {
     }
     expect(cards.size).toBe(at("A1", "words").length);
     // Every word keeps coming round, not just a few
-    const recent = new Set(boards.slice(-8).flatMap((board) => board.split(",")));
+    const recent = new Set(boards.slice(-cycle).flatMap((board) => board.split(",")));
     expect(recent.size).toBe(at("A1", "words").length);
   });
   it("adds tiles that belong nowhere, without repeating one or matching a real pair", () => {

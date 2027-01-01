@@ -1,0 +1,76 @@
+/* The original borders surround live, selectable language content. Cover only the
+   sample illustration and ink. The two suits remain part of the frame. */
+button.porcelain {
+  container-type:inline-size;
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+  border:0;
+  border-radius:6% / 4.5%;
+  padding:0;
+  min-height:max-content;
+  hyphens:none;
+}
+.porcelain.blue {
+  background-image:linear-gradient(#faf7ed,#faf7ed),url('/images/tiles/blue.webp');
+  background-size:69% 56%,100% 100%; background-position:50% 62%,center;
+}
+.porcelain.red {
+  background-image:linear-gradient(#fcf7e5,#fcf7e5),url('/images/tiles/red.webp');
+  background-size:69% 57%,100% 100%; background-position:50% 55%,center;
+}
+.porcelain.gold {
+  background-image:linear-gradient(#f5efdd,#f5efdd),url('/images/tiles/gold.webp');
+  background-size:74% 28%,100% 100%; background-position:center;
+}
+.porcelain.jade {
+  background-image:linear-gradient(#f7f3e7,#f7f3e7),url('/images/tiles/jade.webp');
+  background-size:79% 33%,100% 100%; background-position:50% 49%,center;
+}
+.porcelain .inscription {
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  width:74%; min-width:0; margin:25% auto; gap:1cqw; flex-direction:column;
+  font:bold clamp(14px,14cqw,30px)/1.04 Georgia,serif;
+  overflow-wrap:anywhere; text-wrap:balance;
+}
+.porcelain .inscription.long {font-size:clamp(13px,9cqw,20px)}
+.porcelain .inscription > * {max-width:100%;min-width:0}
+.porcelain .inscription > :is(img,svg,.watercolor) {width:66cqw;height:66cqw;object-fit:contain}
+.porcelain.gold .inscription {font-size:clamp(18px,21cqw,52px)}
+.porcelain.gold .long {font-size:clamp(14px,11cqw,26px)}
+.porcelain.jade .inscription {font-family:inherit;color:#123d26}
+.porcelain.jade .inscription > :is(img,svg,.watercolor) {width:50cqw;height:50cqw}
+.porcelain.jade .inscription:not(.long) {flex-direction:row;gap:1cqw;font-size:11.5cqw}
+.porcelain.jade .inscription:not(.long) > :is(img,svg,.watercolor) {width:31cqw;height:31cqw}
+.porcelain :is(strong,span)[lang] {font:inherit}
+
+.porcelain:is(.red,.blue) .inscription {padding-top:10cqw}
+.porcelain .inscription > img {
+  filter:contrast(1.13) saturate(1.16);
+  mask-image:radial-gradient(ellipse closest-side,#000 78%,transparent 100%);
+}
+.porcelain .inscription.long > :is(img,svg,.watercolor) {width:42cqw;height:42cqw}
+.porcelain .inscription > [lang] {text-shadow:0 1px #fff9}
+.porcelain.gold .inscription:not(.long) {font-size:var(--word-scale,21cqw)}
+.porcelain.jade .inscription:not(.long) {width:78%;letter-spacing:-.035em}
+.porcelain.jade .inscription:not(.long) [lang] {flex:1}
+.porcelain .inscription:has([lang] + span) {gap:4px}
+.ivory-piece {
+  background:linear-gradient(142deg,#fff 0%,#f2f2f1 34%,#ececeb 78%,#fafafa 100%);
+  box-shadow:inset 3px 4px 6px #fff,inset -3px -4px 7px #d5d2cc, 0 3px 0 #d4d1cc, 4px 8px 10px #33291826;
+  text-shadow:0 1px white,0 -1px #1113;
+}
+.ivory-piece > span[aria-hidden],.ivory-piece > span:nth-child(2):empty {
+  box-shadow:1px 1px 1px white,inset 1px 1px 1px #0009;
+}
+.translation-piece {min-height:8.5rem;font:500 1.45rem/1.15 system-ui,sans-serif}
+
+.watercolor {
+  position:relative; display:inline-block; flex-shrink:0; overflow:hidden;
+  mix-blend-mode:multiply;
+}
+.watercolor > img, .porcelain .inscription .watercolor > img {
+  position:absolute; width:300%; height:300%; max-width:none;
+}
+.porcelain .inscription .watercolor {width:68cqw!important;height:68cqw!important}
+.porcelain .long .watercolor {width:48cqw!important;height:48cqw!important}
+.porcelain.jade .inscription:not(.long) .watercolor {width:32cqw!important;height:32cqw!important}

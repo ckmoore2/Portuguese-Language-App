@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Opt in when macOS file events are unavailable in a restricted development session.
+  ...(process.env.WATCHPACK_POLLING === "1000" ? { watchOptions: { pollIntervalMs: 1000 } } : {}),
   // PGlite (local dev database) ships WASM that must be loaded from node_modules, not bundled.
   serverExternalPackages: ["@electric-sql/pglite", "@electric-sql/pglite-pgvector"],
   turbopack: {
